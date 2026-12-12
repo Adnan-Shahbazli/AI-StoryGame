@@ -1,40 +1,119 @@
+<div align="center">
+
+
 # ⚔️ AI StoryGame
+
 
 **Адаптивная текстовая RPG на базе Google Gemini API**  
 *Adaptive AI-Powered Text RPG Platform*
 
----
 
-## 🇷🇺 О проекте
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white) ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-Sync-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini_2.5-Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)
 
-Веб-платформа для интерактивных текстовых RPG с ИИ-мастером, динамическими характеристиками, инвентарём, трёхслойной долгосрочной памятью, генерацией иллюстраций сцен (Imagen 3) и синхронизацией прогресса между ПК и телефоном.
 
-### Возможности
-- **ИИ-Мастер (Gemini 2.5 Flash):** живое повествование, диалоги и последствия действий без «сюжетной брони».
-- **RPG-система:** отслеживание HP, выносливости, денег, 12 характеристик (0–10) и предметов в рюкзаке.
-- **3-слойная память:** ядро персонажа и мира, карточки лора (по ключевым словам) и авто-летопись каждые 12 ходов.
-- **Иллюстрации и озвучка:** генерация артов в 4 стилях (Аниме, Полуреализм, Мрачное фэнтези, Пиксель-арт) и встроенный TTS.
-- **Два языка (RU / EN) и 3 темы:** мгновенное переключение языка интерфейса и генерации ИИ.
-- **Облако (Supabase) + Офлайн:** синхронизация сохранений между устройствами или автономная работа в браузере.
+🇷🇺 [Русский](#-русский) • 🇬🇧 [English](#-english)
 
-### Запуск локально
-```bash
-git clone https://github.com/Adnan-Shahbazli/AI-StoryGame.git
-cd AI-StoryGame
-npm install
-npm run dev
-```
+
+</div>
+
 
 ---
 
-## 🇬🇧 About
 
-Interactive web-based text RPG powered by **Google Gemini API** with dynamic character attributes, real-time inventory, a 3-layer memory system, scene art generation (Imagen 3), bilingual UI/narration (EN/RU), and Supabase cloud sync.
+## 🇷🇺 Русский
 
-### Quick Start
-```bash
-git clone https://github.com/Adnan-Shahbazli/AI-StoryGame.git
-cd AI-StoryGame
-npm install
-npm run dev
+
+**AI StoryGame** — веб-платформа для интерактивных текстовых RPG с адаптивным ИИ-мастером. Создавайте собственные миры с нуля без шаблонов, управляйте характеристиками и инвентарём, генерируйте иллюстрации сцен и синхронизируйте прогресс между ПК и смартфоном.
+
+
+### ✨ Ключевые возможности
+
+
+| Функция | Описание |
+| :--- | :--- |
+| 🧠 **ИИ-Мастер (Gemini 2.5)** | Живое повествование, диалоги и реальные последствия действий без «сюжетной брони» |
+| 📊 **RPG-система** | Автоматическое и ручное управление HP, выносливостью, кошельком, 12 статами (0–10) и рюкзаком |
+| 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 12 ходов |
+| 🎨 **Арты сцен (Imagen 3)** | Авто-генерация в поворотные моменты + ручная отрисовка (Аниме, Полуреализм, Тёмное фэнтези, Пиксель-арт) |
+| 🌐 **RU / EN и озвучка** | Мгновенное переключение языка интерфейса и генерации ИИ + встроенный TTS с выбором голоса |
+| ☁️ **Облако + Офлайн** | Синхронизация между устройствами через **Supabase** или локальная работа в `localStorage` |
+
+
+### 🚀 Быстрый запуск
+
+
+1. **Клонируйте проект и установите зависимости:**
+   ```bash
+   git clone https://github.com/Adnan-Shahbazli/AI-StoryGame.git
+   cd AI-StoryGame && npm install
+   ```
+2. **Запустите сервер разработки:**
+   ```bash
+   npm run dev
+   ```
+3. При первом входе вставьте свой бесплатный ключ **Google Gemini API** (из Google AI Studio).
+
+
+<details>
+<summary>🗄️ <b>SQL-схема для облачной синхронизации в Supabase (опционально)</b></summary>
+
+
+```sql
+create table if not exists public.user_settings (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  gemini_api_key text default '',
+  ui_theme text default 'aether',
+  updated_at timestamptz default now()
+);
+create table if not exists public.campaigns (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table public.user_settings enable row level security;
+alter table public.campaigns enable row level security;
+create policy "Users manage own settings" on public.user_settings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage own campaigns" on public.campaigns for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```
+
+
+</details>
+
+
+---
+
+
+## 🇬🇧 English
+
+
+**AI StoryGame** is an interactive web-based RPG platform powered by **Google Gemini API**. Build custom worlds from scratch without rigid templates, manage dynamic attributes and inventory, generate AI scene illustrations, and sync your progress across desktop and mobile.
+
+
+### ✨ Key Features
+
+
+| Feature | Description |
+| :--- | :--- |
+| 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 2.5 Flash with dynamic consequences and zero plot armor |
+| 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
+| 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
+| 🎨 **Scene Art (Imagen 3)** | Automatic art on pivotal moments + on-demand generation (Anime, Semi-Realistic, Dark Fantasy, Pixel Art) |
+| 🌐 **Bilingual & TTS** | Instant EN / RU switching for both UI and AI narration, paired with built-in Text-to-Speech |
+| ☁️ **Cloud + Offline** | Cross-device sync via **Supabase** with full offline fallback via `localStorage` |
+
+
+### 🚀 Quick Start
+
+
+1. **Clone & install:**
+   ```bash
+   git clone https://github.com/Adnan-Shahbazli/AI-StoryGame.git
+   cd AI-StoryGame && npm install
+   ```
+2. **Run locally:**
+   ```bash
+   npm run dev
+   ```
+3. Enter your free **Google Gemini API** key (from Google AI Studio) on first launch.
