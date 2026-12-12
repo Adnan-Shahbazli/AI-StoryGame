@@ -2,7 +2,7 @@
 import {
   Shield, Backpack, BookOpen, Sparkles, Volume2, VolumeX,
   Image as ImageIcon, Send, Plus, Trash2, Settings, LogOut,
-  Cloud, RefreshCw, Brain, Menu, X
+  Cloud, RefreshCw, Brain, Menu, X, Download, Upload
 } from 'lucide-react';
 import { supabase, generateGameTurn, summarizeChronicle, generateSceneImage } from './lib/services';
 import { UI_THEMES, ART_STYLES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
@@ -66,6 +66,8 @@ export default function App() {
   const [newItem, setNewItem] = useState({ name: '', qty: 1, desc: '' });
 
   const chatEndRef = useRef(null);
+  const templateFileInputRef = useRef(null);
+  const [templateError, setTemplateError] = useState('');
   const theme = UI_THEMES[themeId] || UI_THEMES.aether;
   const activeCampaign = campaigns.find((c) => c.id === activeCampaignId);
 
@@ -288,6 +290,69 @@ export default function App() {
     await persistCampaign(newCamp);
     setActiveCampaignId(newCamp.id);
     setScreen('play');
+  }
+
+  function exportStoryTemplate() {
+    const template = {
+      format: 'ai-storygame-template',
+      version: 1,
+      story: newStory,
+    };
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const safeTitle = newStory.title.trim().replace(/[<>:"/\\|?*]/g, '-');
+    link.href = url;
+    link.download = `${safeTitle || 'story-template'}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importStoryTemplate(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      if (file.size > 1024 * 1024) throw new Error('template-too-large');
+      const imported = JSON.parse(await file.text());
+      const story = imported?.story;
+      const textFields = [
+        'title', 'worldLore', 'openingText', 'charName', 'charRace',
+        'charBackground', 'charTraits', 'gold', 'inventoryText',
+      ];
+      const validStats = Array.isArray(story?.stats)
+        && story.stats.length > 0
+        && story.stats.length <= 30
+        && story.stats.every((stat) => (
+          stat
+          && typeof stat.name === 'string'
+          && Number.isFinite(stat.value)
+          && Number.isFinite(stat.max)
+          && stat.value >= 0
+          && stat.max > 0
+          && stat.value <= stat.max
+        ));
+      const validStory = imported?.format === 'ai-storygame-template'
+        && imported.version === 1
+        && story
+        && textFields.every((field) => typeof story[field] === 'string')
+        && Number.isFinite(Number(story.charAge))
+        && ART_STYLES.some((style) => style.id === story.artStyle)
+        && validStats;
+
+      if (!validStory) throw new Error('invalid-template');
+
+      setNewStory({
+        ...story,
+        charAge: Number(story.charAge),
+        stats: story.stats.map((stat) => ({ ...stat })),
+      });
+      setTemplateError('');
+      setScreen('creator');
+    } catch {
+      setTemplateError(file.size > 1024 * 1024 ? t.templateTooLarge : t.templateImportError);
+    }
   }
 
   async function handlePlayerTurn(actionText) {
@@ -641,19 +706,39 @@ export default function App() {
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text}>
         <Header />
         <main className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+          <input
+            ref={templateFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={importStoryTemplate}
+          />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold">{t.hubTitle}</h2>
               <p className={'text-sm ' + theme.muted}>{t.hubDesc}</p>
             </div>
-            <button
-              onClick={() => setScreen('creator')}
-              className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium cursor-pointer ' + theme.accent}
-            >
-              <Plus className="w-4 h-4" />
-              {t.newStoryBtn}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => templateFileInputRef.current?.click()}
+                className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium cursor-pointer border ' + theme.card}
+              >
+                <Upload className="w-4 h-4" />
+                {t.importTemplateBtn}
+              </button>
+              <button
+                onClick={() => {
+                  setTemplateError('');
+                  setScreen('creator');
+                }}
+                className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium cursor-pointer ' + theme.accent}
+              >
+                <Plus className="w-4 h-4" />
+                {t.newStoryBtn}
+              </button>
+            </div>
           </div>
+          {templateError && <p className="text-sm text-rose-400">{templateError}</p>}
 
           {campaigns.length === 0 ? (
             <div className={'rounded-2xl border border-dashed p-12 text-center space-y-3 ' + theme.card}>
@@ -716,13 +801,23 @@ export default function App() {
         <form onSubmit={handleCreateCustomStory} className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold">{t.creatorTitle}</h2>
-            <button
-              type="button"
-              onClick={() => setScreen('hub')}
-              className={'text-sm px-3 py-1.5 rounded-lg border cursor-pointer ' + theme.card}
-            >
-              {t.backBtn}
-            </button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={exportStoryTemplate}
+                className={'inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border cursor-pointer ' + theme.card}
+              >
+                <Download className="w-4 h-4" />
+                {t.exportTemplateBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScreen('hub')}
+                className={'text-sm px-3 py-1.5 rounded-lg border cursor-pointer ' + theme.card}
+              >
+                {t.backBtn}
+              </button>
+            </div>
           </div>
 
           <div className={'rounded-2xl border p-5 space-y-4 ' + theme.panel}>
