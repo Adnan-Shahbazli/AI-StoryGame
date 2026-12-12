@@ -58,7 +58,8 @@ function preloadNarrationAudio(audio, src, lang) {
     let timeoutId;
     const cleanup = () => {
       clearTimeout(timeoutId);
-      audio.removeEventListener('canplaythrough', handleReady);
+      audio.removeEventListener('loadeddata', handleReady);
+      audio.removeEventListener('canplay', handleReady);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('abort', handleAbort);
     };
@@ -75,12 +76,13 @@ function preloadNarrationAudio(audio, src, lang) {
       reject(new Error(lang === 'en' ? 'Audio preparation was interrupted' : 'Подготовка аудио прервана'));
     };
 
-    if (audio.readyState >= 4) {
+    if (audio.readyState >= 2) {
       resolve();
       return;
     }
 
-    audio.addEventListener('canplaythrough', handleReady);
+    audio.addEventListener('loadeddata', handleReady);
+    audio.addEventListener('canplay', handleReady);
     audio.addEventListener('error', handleError);
     audio.addEventListener('abort', handleAbort);
     timeoutId = setTimeout(() => {
@@ -89,7 +91,7 @@ function preloadNarrationAudio(audio, src, lang) {
     }, 20000);
     audio.src = src;
     audio.load();
-    if (audio.readyState >= 4) handleReady();
+    if (audio.readyState >= 2) handleReady();
   });
 }
 
@@ -483,6 +485,7 @@ export default function App() {
       );
       await preloadNarrationAudio(playbackAudio, audioUrl, lang);
       if (requestId !== speechRequestRef.current) return;
+      playbackAudio.currentTime = 0;
       setTtsLoadingId(null);
       await playbackAudio.play();
     } catch (error) {
@@ -1630,7 +1633,7 @@ export default function App() {
                     <img
                       src={msg.imageUrl}
                       alt="Scene"
-                      className="story-message__art w-full max-h-72 object-cover rounded-xl mb-3 border border-white/10"
+                      className="story-message__art w-full object-contain rounded-xl mb-3 border border-white/10"
                     />
                   )}
 

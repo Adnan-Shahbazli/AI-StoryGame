@@ -316,8 +316,8 @@ export async function generateSpeechAudio({ apiKey, text, voice = 'Sulafat', lan
   }
 
   const style = isEn
-    ? 'Speak naturally and expressively as a warm fantasy audiobook narrator. Use clear pronunciation, varied intonation, gentle pauses, and a relaxed pace. Avoid a monotone, robotic delivery.'
-    : 'Говори естественно и выразительно, как тёплый рассказчик фэнтези-аудиокниги. Чёткое произношение, живая интонация, мягкие паузы и спокойный темп. Не говори монотонно.';
+    ? 'Read every word of the transcript verbatim, from its very first word to the last; do not skip, paraphrase, or continue from the middle. Speak naturally and expressively as a warm fantasy audiobook narrator, with clear pronunciation, varied intonation, gentle pauses, and a relaxed pace.'
+    : 'Прочитай весь текст дословно — от самого первого слова до последнего; ничего не пропускай, не пересказывай и не начинай с середины. Говори естественно и выразительно, как тёплый рассказчик фэнтези-аудиокниги: чётко произноси слова, меняй интонацию, делай мягкие паузы и говори спокойно.';
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: {

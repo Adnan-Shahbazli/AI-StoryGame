@@ -914,14 +914,9 @@
   color: #c7d2fe;
 }
 
-.hud-theme--grimoire .story-message__header {
+.hud-theme--grimoire .story-message--narrator .story-message__header {
   padding-bottom: 0.65rem;
   border-bottom: 1px double rgba(180, 125, 59, 0.35);
-}
-
-.hud-theme--grimoire .story-message--narrator .story-message__paragraph:first-child::first-letter,
-.hud-theme--parchment .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  color: #a8793e;
 }
 
 .hud-theme--grimoire .story-message__dialogue,
@@ -948,13 +943,6 @@
   color: #34d399;
 }
 
-.hud-theme--terminal .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  float: none;
-  margin: 0;
-  color: currentColor;
-  font-size: inherit;
-}
-
 .hud-theme--terminal .story-message__dialogue {
   color: #6ee7b7;
   background: transparent;
@@ -969,10 +957,6 @@
     radial-gradient(circle at 100% 0, rgba(136, 19, 55, 0.2), transparent 30%);
 }
 
-.hud-theme--bloodmoon .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  color: #fb7185;
-}
-
 .hud-theme--bloodmoon .story-message__dialogue {
   color: #fecdd3;
   background: rgba(190, 18, 60, 0.18);
@@ -982,10 +966,6 @@
   background-image:
     radial-gradient(ellipse at 0 50%, rgba(8, 145, 178, 0.14), transparent 64%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.025), transparent 52%);
-}
-
-.hud-theme--ocean .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  color: #67e8f9;
 }
 
 .hud-theme--ocean .story-message__dialogue {
@@ -999,10 +979,6 @@
     radial-gradient(ellipse at 100% 100%, rgba(101, 163, 13, 0.1), transparent 42%);
 }
 
-.hud-theme--forest .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  color: #86efac;
-}
-
 .hud-theme--forest .story-message__dialogue {
   color: #bbf7d0;
   background: rgba(34, 197, 94, 0.1);
@@ -1012,10 +988,6 @@
   background-image:
     linear-gradient(135deg, rgba(139, 92, 246, 0.13), transparent 45%),
     radial-gradient(ellipse at 100% 100%, rgba(217, 70, 239, 0.08), transparent 38%);
-}
-
-.hud-theme--amethyst .story-message--narrator .story-message__paragraph:first-child::first-letter {
-  color: #d8b4fe;
 }
 
 .hud-theme--amethyst .story-message__dialogue {
@@ -1085,4 +1057,131 @@
     animation: none;
     transition: none;
   }
+}
+
+.story-message__art {
+  display: block;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  object-position: center;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.hud-theme--aether .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(165, 180, 252, 0.24);
+  border-radius: 0.9rem;
+  color: #e0e7ff;
+  background-color: rgba(9, 12, 30, 0.82);
+  background-image:
+    linear-gradient(rgba(165, 180, 252, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 180, 252, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0, rgba(99, 102, 241, 0.16), transparent 70%);
+  background-size: 100% 2rem, 2rem 100%, 100% 100%;
+  box-shadow: inset 0 0 28px rgba(49, 46, 129, 0.2);
+}
+
+.hud-theme--grimoire .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(210, 170, 110, 0.28);
+  border-left: 3px double rgba(210, 170, 110, 0.55);
+  border-radius: 0.2rem;
+  color: #efdfc2;
+  background-color: rgba(50, 37, 25, 0.86);
+  background-image:
+    linear-gradient(90deg, rgba(210, 170, 110, 0.09), transparent 16%),
+    repeating-linear-gradient(0deg, transparent 0 1.95rem, rgba(210, 170, 110, 0.07) 2rem);
+  box-shadow: inset 0 0 24px rgba(180, 125, 59, 0.1);
+}
+
+.hud-theme--grimoire .story-message__dialogue {
+  color: #f2cd88;
+}
+
+.hud-theme--terminal .story-message--narrator .story-message__text {
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  border-radius: 0.25rem;
+  color: #c7f9dc;
+  background-color: rgba(1, 12, 8, 0.92);
+  background-image: repeating-linear-gradient(0deg, rgba(52, 211, 153, 0.055) 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 22px rgba(16, 185, 129, 0.08), 0 0 16px rgba(16, 185, 129, 0.05);
+}
+
+.hud-theme--bloodmoon .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(244, 63, 94, 0.26);
+  border-left: 3px solid rgba(244, 63, 94, 0.62);
+  border-radius: 0.2rem 0.85rem 0.2rem 0.85rem;
+  color: #ffe4e6;
+  background-color: rgba(28, 8, 16, 0.86);
+  background-image:
+    linear-gradient(115deg, rgba(159, 18, 57, 0.2), transparent 55%),
+    radial-gradient(ellipse at 100% 0, rgba(190, 18, 60, 0.12), transparent 56%);
+  box-shadow: inset 0 0 26px rgba(127, 29, 29, 0.12);
+}
+
+.hud-theme--ocean .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(103, 232, 249, 0.24);
+  border-radius: 1.1rem 0.35rem 1.1rem 0.35rem;
+  color: #d8f6ff;
+  background-color: rgba(4, 22, 32, 0.84);
+  background-image:
+    radial-gradient(ellipse at 10% 110%, rgba(8, 145, 178, 0.2), transparent 52%),
+    radial-gradient(ellipse at 90% -10%, rgba(34, 211, 238, 0.12), transparent 45%),
+    linear-gradient(180deg, rgba(8, 47, 73, 0.2), transparent 65%);
+  box-shadow: inset 0 0 28px rgba(8, 145, 178, 0.1);
+}
+
+.hud-theme--forest .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(134, 239, 172, 0.22);
+  border-left: 3px solid rgba(134, 239, 172, 0.42);
+  border-radius: 0.9rem 0.35rem 0.9rem 0.35rem;
+  color: #dcfce7;
+  background-color: rgba(7, 27, 16, 0.88);
+  background-image:
+    radial-gradient(ellipse at 0 0, rgba(34, 197, 94, 0.15), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(101, 163, 13, 0.12), transparent 48%);
+  box-shadow: inset 0 0 26px rgba(5, 46, 22, 0.28);
+}
+
+.hud-theme--amethyst .story-message--narrator .story-message__text {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(196, 181, 253, 0.25);
+  border-radius: 0.85rem;
+  color: #f3e8ff;
+  background-color: rgba(24, 13, 40, 0.86);
+  background-image:
+    radial-gradient(ellipse at 100% 0, rgba(192, 132, 252, 0.19), transparent 48%),
+    linear-gradient(135deg, rgba(139, 92, 246, 0.12), transparent 62%);
+  box-shadow: inset 0 0 0 4px rgba(196, 181, 253, 0.045), inset 0 0 28px rgba(76, 29, 149, 0.2);
+}
+
+.hud-theme--parchment .story-message--narrator .story-message__text {
+  padding: 1.15rem 1.3rem;
+  border: 1px solid rgba(112, 82, 45, 0.56);
+  border-radius: 0.2rem 0.75rem 0.25rem 0.65rem;
+  color: #392a1b;
+  background-color: #e8d6ad;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(255, 252, 231, 0.78), transparent 45%),
+    radial-gradient(ellipse at 90% 100%, rgba(135, 91, 42, 0.12), transparent 50%),
+    repeating-linear-gradient(3deg, rgba(91, 61, 30, 0.035) 0 1px, transparent 1px 5px);
+  box-shadow: inset 0 0 24px rgba(125, 86, 40, 0.14), 0 3px 8px rgba(83, 55, 28, 0.12);
+}
+
+.hud-theme--parchment .story-message__mood--ancient {
+  color: #704d24;
+}
+
+.hud-theme--parchment .story-message__mood--danger {
+  color: #8f1d2c;
+  background-color: rgba(153, 27, 27, 0.08);
+}
+
+.hud-theme--parchment .story-message__mood--mystery {
+  color: #593875;
 }
