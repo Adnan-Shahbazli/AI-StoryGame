@@ -715,6 +715,16 @@ export default function App() {
 
           <div className="space-y-2 border-t border-white/10 pt-4">
             <p className={'text-sm font-semibold ' + theme.text}>{t.imageCredentialsTitle}</p>
+            <details open className={'rounded-xl border p-3 ' + theme.card}>
+              <summary className="cursor-pointer text-xs font-semibold">{t.imageSetupGuideTitle}</summary>
+              <ol className={'mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed ' + theme.muted}>
+                <li>{t.imageSetupStepName}</li>
+                <li>{t.imageSetupStepPermission}</li>
+                <li>{t.imageSetupStepAccount}</li>
+                <li>{t.imageSetupStepExpiration}</li>
+                <li>{t.imageSetupStepCopy}</li>
+              </ol>
+            </details>
             <label className={'block text-xs ' + theme.muted} htmlFor="cloudflare-account-id">{t.cloudflareAccountIdLabel}</label>
             <input
               id="cloudflare-account-id"
