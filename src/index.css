@@ -616,6 +616,32 @@
   box-decoration-break: clone;
 }
 
+.story-message__mood {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.story-message__mood--ancient {
+  color: #dec99e;
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  background-image: linear-gradient(transparent 62%, rgba(196, 155, 91, 0.14) 62%);
+  box-shadow: inset 0 -1px rgba(196, 155, 91, 0.32);
+}
+
+.story-message__mood--danger {
+  color: #fca5a5;
+  background-color: rgba(127, 29, 29, 0.16);
+  box-shadow: inset 0 -1px rgba(248, 113, 113, 0.48);
+}
+
+.story-message__mood--mystery {
+  color: #c4b5fd;
+  font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  font-style: italic;
+  letter-spacing: 0.025em;
+  text-shadow: 0 0 16px rgba(167, 139, 250, 0.18);
+}
+
 .hud-theme--aether .story-message--narrator {
   --narration-accent: rgba(165, 180, 252, 0.7);
 }
@@ -638,10 +664,6 @@
 
 .hud-theme--grimoire .story-message--narrator .story-message__header {
   border-bottom-style: double;
-}
-
-.hud-theme--grimoire .story-message__paragraph {
-  text-indent: 1.1em;
 }
 
 .hud-theme--terminal .story-message--narrator {
@@ -721,10 +743,6 @@
 
 .hud-theme--parchment .story-message--narrator {
   --narration-accent: rgba(112, 82, 45, 0.7);
-}
-
-.hud-theme--parchment .story-message__paragraph {
-  text-indent: 1.15em;
 }
 
 .hud-theme--parchment .story-message__paragraph + .story-message__paragraph {

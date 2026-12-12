@@ -28,14 +28,27 @@ function renderNarration(text) {
   const paragraphs = String(text || '').trim().split(/\n\s*\n/).filter(Boolean);
   const dialoguePattern = /(«[^»]+»|“[^”]+”|"[^"]+")/g;
   const isDialogue = /^(?:«[^»]+»|“[^”]+”|"[^"]+")$/;
+  const moodPatterns = [
+    ['danger', /опасн|угроз|враг|напада|атак|кров|клинок|оруж|твар|чудовищ|монстр|засад|ранен|удар|взрыв|рёв|рев|скрежет|погон|преслед|(?:^|[^a-z])(?:danger|threat|enemy|attack|blood|blade|weapon|beast|monster|ambush|wound|roar|explosion|chase|pursuit)(?:$|[^a-z])/iu],
+    ['mystery', /неизвест|таин|загад|непонят|странн|безымян|необъясним|туман|шепот|шёпот|тень|аномал|невидим|пульсир|мрак|(?:^|[^a-z])(?:myster(?:y|ious)|unknown|unexplained|unfamiliar|strange|shadow|whisper|fog|unseen|anomaly|unmarked)(?:$|[^a-z])/iu],
+    ['ancient', /древн|старин|пергамент|свиток|рукопис|манускрипт|реликви|артефакт|надпис|иероглиф|руна|пожелт|выцветш|летопис|(?:^|[^a-z])(?:ancient|antique|old|parchment|scroll|manuscript|relic|artifact|inscription|hieroglyph|rune|weathered|faded|tome)(?:$|[^a-z])/iu],
+  ];
+  const classifyMood = (sentence) => moodPatterns.find(([, pattern]) => pattern.test(sentence))?.[0];
 
   return paragraphs.map((paragraph, paragraphIndex) => (
     <p className="story-message__paragraph" key={paragraphIndex}>
-      {paragraph.split(dialoguePattern).map((part, partIndex) => (
-        isDialogue.test(part)
-          ? <span className="story-message__dialogue" key={partIndex}>{part}</span>
-          : part
-      ))}
+      {(paragraph.match(/[^.!?…]+(?:[.!?…]+["»”']*\s*|$)|[.!?…]+/g) || [paragraph])
+        .map((sentence, sentenceIndex) => {
+          const parts = sentence.split(dialoguePattern).map((part, partIndex) => (
+            isDialogue.test(part)
+              ? <span className="story-message__dialogue" key={partIndex}>{part}</span>
+              : part
+          ));
+          const mood = classifyMood(sentence);
+          return mood
+            ? <span className={`story-message__mood story-message__mood--${mood}`} key={sentenceIndex}>{parts}</span>
+            : <span key={sentenceIndex}>{parts}</span>;
+        })}
     </p>
   ));
 }
