@@ -55,7 +55,7 @@
 
 ### 🖼️ Бесплатная генерация изображений
 
-Каждый пользователь указывает собственные Cloudflare **Account ID** и **API Token** в настройках приложения. Account ID — это 32-символьный идентификатор аккаунта, а не секрет; его можно найти в Cloudflare Dashboard → Account → Overview. Чтобы создать токен, откройте [страницу Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens), задайте ему имя, выберите **Workers AI → Edit**, ограничьте токен своим аккаунтом, задайте срок действия и оставьте IP-фильтр пустым. Не выбирайте широкие права вроде **Edit Cloudflare Workers** или **Read all resources**. Создайте токен и сразу скопируйте его: Cloudflare покажет секрет только один раз.
+Каждый пользователь указывает собственные Cloudflare **Account ID** и **API Token** в настройках приложения. Account ID — это 32-символьный идентификатор, а не секрет. Откройте [Cloudflare Account Home](https://dash.cloudflare.com/?to=/:account/home), нажмите поиск или `Ctrl+K`, введите **Copy account ID** и выберите результат. Также ID можно скопировать в **Workers & Pages → Account Details**. Чтобы создать токен, откройте [страницу Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens), задайте ему имя, выберите **Workers AI → Edit**, ограничьте токен своим аккаунтом, задайте срок действия и оставьте IP-фильтр пустым. Не выбирайте широкие права вроде **Edit Cloudflare Workers** или **Read all resources**. Создайте токен и сразу скопируйте его: Cloudflare покажет секрет только один раз.
 
 Токен хранится только в браузере пользователя, не синхронизируется с Supabase и передаётся серверному endpoint только для выполнения запроса генерации. Не используйте основной токен аккаунта. Для этих значений не нужно добавлять поля в Supabase SQL-схему.
 

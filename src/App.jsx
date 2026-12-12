@@ -718,6 +718,7 @@ export default function App() {
             <details open className={'rounded-xl border p-3 ' + theme.card}>
               <summary className="cursor-pointer text-xs font-semibold">{t.imageSetupGuideTitle}</summary>
               <ol className={'mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed ' + theme.muted}>
+                <li>{t.imageSetupStepAccountId}</li>
                 <li>{t.imageSetupStepName}</li>
                 <li>{t.imageSetupStepPermission}</li>
                 <li>{t.imageSetupStepAccount}</li>
@@ -736,7 +737,7 @@ export default function App() {
               className={'w-full px-4 py-3 rounded-xl border focus:outline-none ' + theme.card}
             />
             <a
-              href="https://dash.cloudflare.com/"
+              href="https://dash.cloudflare.com/?to=/:account/home"
               target="_blank"
               rel="noreferrer"
               className="inline-block text-xs text-indigo-300 hover:underline"
