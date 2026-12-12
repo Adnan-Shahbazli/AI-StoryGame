@@ -25,6 +25,7 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
 
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
   const [keyInput, setKeyInput] = useState('');
@@ -91,11 +92,7 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (!supabase) {
-      setOfflineMode(true);
-      loadLocalData();
-      return;
-    }
+    if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       if (data.session) loadCloudData(data.session.user.id);
@@ -201,16 +198,28 @@ export default function App() {
   }
 
   async function handleAuth(type) {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthError(t.supabaseConfigMissing);
+      return;
+    }
     setAuthLoading(true);
     setAuthError('');
-    const fn = type === 'login'
-      ? supabase.auth.signInWithPassword({ email: authEmail, password: authPassword })
-      : supabase.auth.signUp({ email: authEmail, password: authPassword });
+    setAuthMessage('');
+    try {
+      const { data, error } = type === 'login'
+        ? await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword })
+        : await supabase.auth.signUp({ email: authEmail, password: authPassword });
 
-    const { error } = await fn;
-    if (error) setAuthError(error.message);
-    setAuthLoading(false);
+      if (error) {
+        setAuthError(error.message);
+      } else if (type === 'signup' && !data.session) {
+        setAuthMessage(t.authCheckEmail);
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : t.authUnexpectedError);
+    } finally {
+      setAuthLoading(false);
+    }
   }
 
   function toggleSpeak(msgId, text) {
@@ -439,7 +448,7 @@ export default function App() {
     </button>
   );
 
-  if (supabase && !session && !offlineMode) {
+  if (!session && !offlineMode) {
     return (
       <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text}>
         <div className={'w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5 ' + theme.panel}>
@@ -455,11 +464,15 @@ export default function App() {
           </div>
 
           <div className="space-y-3">
+            {!supabase && (
+              <p className="text-sm text-amber-300">{t.supabaseConfigMissing}</p>
+            )}
             <input
               type="email"
               placeholder={t.emailPlaceholder}
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
+              disabled={!supabase || authLoading}
               className={'w-full px-3.5 py-2.5 rounded-xl border focus:outline-none ' + theme.card}
             />
             <input
@@ -467,20 +480,22 @@ export default function App() {
               placeholder={t.passPlaceholder}
               value={authPassword}
               onChange={(e) => setAuthPassword(e.target.value)}
+              disabled={!supabase || authLoading}
               className={'w-full px-3.5 py-2.5 rounded-xl border focus:outline-none ' + theme.card}
             />
             {authError && <p className="text-xs text-rose-400">{authError}</p>}
+            {authMessage && <p className="text-xs text-emerald-400">{authMessage}</p>}
 
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button
-                disabled={authLoading}
+                disabled={!supabase || authLoading}
                 onClick={() => handleAuth('login')}
                 className={'py-2.5 rounded-xl font-medium transition cursor-pointer ' + theme.accent}
               >
                 {t.loginBtn}
               </button>
               <button
-                disabled={authLoading}
+                disabled={!supabase || authLoading}
                 onClick={() => handleAuth('signup')}
                 className={'py-2.5 rounded-xl border hover:opacity-90 transition cursor-pointer ' + theme.card}
               >
