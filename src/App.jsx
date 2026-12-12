@@ -15,6 +15,15 @@ function makeDefaultStats(lang) {
   }));
 }
 
+function readImageCredentials(userId) {
+  const scope = userId || 'offline';
+  return {
+    scope,
+    accountId: localStorage.getItem(`cloudflare_account_id_${scope}`) || '',
+    apiToken: localStorage.getItem(`cloudflare_api_token_${scope}`) || '',
+  };
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('ui_lang') || 'ru');
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
@@ -29,6 +38,8 @@ export default function App() {
 
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
   const [keyInput, setKeyInput] = useState('');
+  const [imageCredentialDraft, setImageCredentialDraft] = useState(null);
+  const [imageCredentialError, setImageCredentialError] = useState('');
   const [themeId, setThemeId] = useState(() => localStorage.getItem('ui_theme') || 'aether');
   const [syncStatus, setSyncStatus] = useState('saved');
   const [syncError, setSyncError] = useState('');
@@ -47,6 +58,13 @@ export default function App() {
   const [speakingId, setSpeakingId] = useState(null);
   const [voices, setVoices] = useState([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
+  const imageCredentialScope = session?.user?.id || 'offline';
+  const storedImageCredentials = readImageCredentials(imageCredentialScope);
+  const activeImageCredentials = imageCredentialDraft?.scope === imageCredentialScope
+    ? imageCredentialDraft
+    : storedImageCredentials;
+  const cloudflareAccountId = activeImageCredentials.accountId;
+  const cloudflareApiToken = activeImageCredentials.apiToken;
 
   const [newStory, setNewStory] = useState(() => ({
     title: '',
@@ -180,6 +198,38 @@ export default function App() {
         setSyncError(error instanceof Error ? error.message : t.syncUnexpectedError);
       }
     }
+  }
+
+  function saveImageCredentials() {
+    const accountId = cloudflareAccountId.trim();
+    const apiToken = cloudflareApiToken.trim();
+    if (Boolean(accountId) !== Boolean(apiToken)) {
+      setImageCredentialError(t.imageCredentialsPairRequired);
+      return false;
+    }
+
+    const userId = session?.user?.id || 'offline';
+    const accountIdKey = `cloudflare_account_id_${userId}`;
+    const apiTokenKey = `cloudflare_api_token_${userId}`;
+    if (accountId && apiToken) {
+      localStorage.setItem(accountIdKey, accountId);
+      localStorage.setItem(apiTokenKey, apiToken);
+    } else {
+      localStorage.removeItem(accountIdKey);
+      localStorage.removeItem(apiTokenKey);
+    }
+    setImageCredentialDraft({ scope: userId, accountId, apiToken });
+    setImageCredentialError('');
+    return true;
+  }
+
+  function updateImageCredential(field, value) {
+    setImageCredentialDraft((previous) => {
+      const current = previous?.scope === imageCredentialScope
+        ? previous
+        : { ...readImageCredentials(imageCredentialScope) };
+      return { ...current, [field]: value };
+    });
   }
 
   async function persistCampaign(updatedCampaign) {
@@ -445,9 +495,11 @@ export default function App() {
       const aiMsgId = 'ai-' + Date.now();
       let generatedImageUrl = null;
 
-      if (session?.access_token && aiData.shouldGenerateImage && aiData.imagePrompt) {
+      if (cloudflareAccountId && cloudflareApiToken && aiData.shouldGenerateImage && aiData.imagePrompt) {
         try {
           generatedImageUrl = await generateSceneImage({
+            accountId: cloudflareAccountId,
+            apiToken: cloudflareApiToken,
             scenePrompt: aiData.imagePrompt,
             artStyleId: workingCamp.artStyle,
             lang,
@@ -511,9 +563,15 @@ export default function App() {
 
   async function handleManualImage(msg) {
     if (generatingImgId || !activeCampaign) return;
+    if (!cloudflareAccountId || !cloudflareApiToken) {
+      alert(t.imageCredentialsRequired);
+      return;
+    }
     setGeneratingImgId(msg.id);
     try {
       const url = await generateSceneImage({
+        accountId: cloudflareAccountId,
+        apiToken: cloudflareApiToken,
         scenePrompt: msg.imagePrompt || msg.text.slice(0, 250),
         artStyleId: activeCampaign.artStyle,
         lang,
@@ -647,9 +705,52 @@ export default function App() {
             className={'w-full px-4 py-3 rounded-xl border focus:outline-none ' + theme.card}
           />
 
+          <div className="space-y-2 border-t border-white/10 pt-4">
+            <p className={'text-sm font-semibold ' + theme.text}>{t.imageCredentialsTitle}</p>
+            <label className={'block text-xs ' + theme.muted} htmlFor="cloudflare-account-id">{t.cloudflareAccountIdLabel}</label>
+            <input
+              id="cloudflare-account-id"
+              type="text"
+              autoComplete="off"
+              placeholder={t.cloudflareAccountIdPlaceholder}
+              value={cloudflareAccountId}
+              onChange={(e) => updateImageCredential('accountId', e.target.value)}
+              className={'w-full px-4 py-3 rounded-xl border focus:outline-none ' + theme.card}
+            />
+            <a
+              href="https://dash.cloudflare.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs text-indigo-300 hover:underline"
+            >
+              {t.cloudflareAccountIdLink}
+            </a>
+            <label className={'block text-xs ' + theme.muted} htmlFor="cloudflare-api-token">{t.cloudflareApiTokenLabel}</label>
+            <input
+              id="cloudflare-api-token"
+              type="password"
+              autoComplete="new-password"
+              placeholder={t.cloudflareApiTokenPlaceholder}
+              value={cloudflareApiToken}
+              onChange={(e) => updateImageCredential('apiToken', e.target.value)}
+              className={'w-full px-4 py-3 rounded-xl border focus:outline-none ' + theme.card}
+            />
+            <a
+              href="https://dash.cloudflare.com/profile/api-tokens"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs text-indigo-300 hover:underline"
+            >
+              {t.cloudflareTokenLink}
+            </a>
+            <p className={'text-xs leading-relaxed ' + theme.muted}>{t.imageCredentialsPrivacy}</p>
+            {imageCredentialError && <p className="text-xs text-rose-300">{imageCredentialError}</p>}
+          </div>
+
           <button
             onClick={() => {
               if (!keyInput.trim()) return;
+              if (!saveImageCredentials()) return;
               setApiKey(keyInput.trim());
               saveSettings(keyInput.trim(), themeId);
             }}
@@ -1321,8 +1422,8 @@ export default function App() {
                       </button>
 
                       <button
-                        disabled={generatingImgId === msg.id || !session}
-                        title={!session ? t.imageLoginRequired : undefined}
+                        disabled={generatingImgId === msg.id}
+                        title={!cloudflareAccountId || !cloudflareApiToken ? t.imageCredentialsRequired : undefined}
                         onClick={() => handleManualImage(msg)}
                         className={'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer ' + theme.card}
                       >

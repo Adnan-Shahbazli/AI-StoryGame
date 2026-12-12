@@ -55,12 +55,9 @@
 
 ### 🖼️ Бесплатная генерация изображений
 
-Иллюстрации создаются моделью **FLUX.1 Schnell** через Cloudflare Workers AI. Бесплатная квота ограничена 10 000 Neurons в день на аккаунт Cloudflare; после её исчерпания генерация возобновится после ежедневного сброса квоты. В Vercel откройте **Settings → Environment Variables** и добавьте:
+Каждый пользователь указывает собственные Cloudflare **Account ID** и **API Token** в настройках приложения. Account ID — это идентификатор аккаунта, а не секрет; API Token должен иметь разрешение **Workers AI: Edit**. Создать токен можно на [странице Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens). Токен хранится только в браузере пользователя, не синхронизируется с Supabase и передаётся серверному endpoint только для выполнения запроса генерации. Не используйте основной токен аккаунта.
 
-- `CLOUDFLARE_ACCOUNT_ID` — ID аккаунта Cloudflare, который можно найти в панели Cloudflare; это идентификатор, а не секретный токен.
-- `CLOUDFLARE_API_TOKEN` — секретный API-токен с разрешением аккаунта **Workers AI: Edit**. Не добавляйте к имени переменной префикс `VITE_`, не вставляйте этот токен в приложение и не отправляйте его в чат.
-
-Для генерации также должны быть настроены `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` в Vercel. После сохранения переменных пересоберите/переразверните приложение. Генерация доступна вошедшим в аккаунт пользователям.
+Workers AI предоставляет бесплатную квоту 10 000 Neurons в день на каждый аккаунт Cloudflare. Когда квота исчерпана, генерация остановится до её ежедневного сброса; пользователи расходуют квоту своих аккаунтов, а не общую квоту сайта.
 
 
 <details>
@@ -111,7 +108,7 @@ create policy "Users manage own campaigns" on public.campaigns for all using (au
 | 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 2.5 Flash with dynamic consequences and zero plot armor |
 | 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
 | 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
-| 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a protected Vercel API |
+| 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a Vercel API proxy |
 | 🌐 **Bilingual & TTS** | Instant EN / RU switching for both UI and AI narration, paired with built-in Text-to-Speech |
 | ☁️ **Cloud + Offline** | Cross-device sync via **Supabase** with full offline fallback via `localStorage` |
 

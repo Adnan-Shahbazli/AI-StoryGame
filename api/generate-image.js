@@ -1,21 +1,9 @@
 const MAX_PROMPT_LENGTH = 2048;
+const MAX_TOKEN_LENGTH = 4096;
 
 function jsonResponse(res, status, payload) {
+  res.setHeader?.('Cache-Control', 'no-store');
   return res.status(status).json(payload);
-}
-
-function getSupabaseUrl() {
-  const configuredUrl = (process.env.VITE_SUPABASE_URL || '').trim();
-  if (!configuredUrl) return '';
-
-  try {
-    const url = new URL(configuredUrl);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
-    url.pathname = url.pathname.replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
-    return url.toString().replace(/\/$/, '');
-  } catch {
-    return '';
-  }
 }
 
 export default async function handler(req, res) {
@@ -25,57 +13,32 @@ export default async function handler(req, res) {
 
   const isEn = req.body?.lang === 'en';
   const message = (ru, en) => (isEn ? en : ru);
-  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
-  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
-  const supabaseUrl = getSupabaseUrl();
-  const supabaseAnonKey = (process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const accountId = typeof req.body?.accountId === 'string' ? req.body.accountId.trim() : '';
+  const apiToken = typeof req.body?.apiToken === 'string' ? req.body.apiToken.trim() : '';
+  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
 
-  if (!accountId || !apiToken) {
-    return jsonResponse(res, 503, {
-      error: message(
-        'Генерация изображений ещё не настроена владельцем сайта в Vercel.',
-        'The site owner has not configured image generation in Vercel yet.'
-      ),
+  if (!/^[a-f\d]{32}$/i.test(accountId)) {
+    return jsonResponse(res, 400, {
+      error: message('Проверьте Cloudflare Account ID: нужен 32-символьный ID аккаунта.', 'Check the Cloudflare Account ID: it must be the 32-character account ID.'),
     });
   }
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return jsonResponse(res, 503, {
-      error: message(
-        'Серверная авторизация не настроена. Проверьте переменные Supabase в Vercel.',
-        'Server authentication is not configured. Check the Supabase variables in Vercel.'
-      ),
+  if (!apiToken) {
+    return jsonResponse(res, 400, {
+      error: message('Укажи Cloudflare API Token.', 'Enter your Cloudflare API Token.'),
     });
   }
-
-  const authorization = req.headers.authorization || '';
-  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!accessToken) {
-    return jsonResponse(res, 401, {
-      error: message('Войдите в аккаунт, чтобы генерировать изображения.', 'Sign in to generate images.'),
+  if (apiToken.length > MAX_TOKEN_LENGTH) {
+    return jsonResponse(res, 400, {
+      error: message('API Token слишком длинный.', 'The API Token is too long.'),
     });
   }
-
-  let prompt = req.body?.prompt;
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > MAX_PROMPT_LENGTH) {
+  if (!prompt || prompt.length > MAX_PROMPT_LENGTH) {
     return jsonResponse(res, 400, {
       error: message('Текст сцены должен содержать не более 2048 символов.', 'The scene prompt must be 2048 characters or fewer.'),
     });
   }
-  prompt = prompt.trim();
 
   try {
-    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-    if (!authResponse.ok) {
-      return jsonResponse(res, 401, {
-        error: message('Сессия истекла. Войдите в аккаунт снова.', 'Your session expired. Please sign in again.'),
-      });
-    }
-
     const cloudflareResponse = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
       {

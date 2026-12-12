@@ -185,15 +185,13 @@ ${transcript}`;
 }
 
 /**
- * Generate a scene illustration through the authenticated Vercel API route.
+ * Generate a scene illustration using the user's own Cloudflare credentials.
  */
-export async function generateSceneImage({ scenePrompt, artStyleId, lang = 'ru' }) {
+export async function generateSceneImage({ accountId, apiToken, scenePrompt, artStyleId, lang = 'ru' }) {
   const isEn = lang === 'en';
   const styleObj = ART_STYLES.find((s) => s.id === artStyleId) || ART_STYLES[0];
-  const sessionResult = supabase ? await supabase.auth.getSession() : null;
-  const accessToken = sessionResult?.data?.session?.access_token;
-  if (sessionResult?.error || !accessToken) {
-    throw new Error(isEn ? 'Sign in to generate scene images' : 'Войдите в аккаунт, чтобы генерировать изображения');
+  if (!accountId?.trim() || !apiToken?.trim()) {
+    throw new Error(isEn ? 'Add your Cloudflare Account ID and API Token in settings' : 'Добавьте Cloudflare Account ID и API Token в настройках');
   }
 
   const fixedPrompt = `${styleObj.prompt}. Scene: `;
@@ -203,9 +201,8 @@ export async function generateSceneImage({ scenePrompt, artStyleId, lang = 'ru' 
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ prompt: fullPrompt, lang }),
+    body: JSON.stringify({ accountId, apiToken, prompt: fullPrompt, lang }),
   });
   const result = await response.json().catch(() => ({}));
 
