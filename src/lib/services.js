@@ -215,3 +215,53 @@ export async function generateSceneImage({ accountId, apiToken, scenePrompt, art
 
   return `data:image/jpeg;base64,${result.image}`;
 }
+
+export async function generateSpeechAudio({ apiKey, text, voice = 'Sulafat', lang = 'ru' }) {
+  const isEn = lang === 'en';
+  if (!apiKey?.trim()) {
+    throw new Error(isEn ? 'Add your Gemini API key first' : 'Сначала добавьте Gemini API Key');
+  }
+
+  const style = isEn
+    ? 'Speak naturally and expressively as a warm fantasy audiobook narrator. Use clear pronunciation, varied intonation, gentle pauses, and a relaxed pace. Avoid a monotone, robotic delivery.'
+    : 'Говори естественно и выразительно, как тёплый рассказчик фэнтези-аудиокниги. Чёткое произношение, живая интонация, мягкие паузы и спокойный темп. Не говори монотонно.';
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      model: 'gemini-3.8-flash-tts',
+      input: [{
+        type: 'user_input',
+        content: [{
+          type: 'text',
+          text,
+          annotations: [{ type: 'speech_metadata', style }],
+        }],
+      }],
+      response_format: { type: 'audio' },
+      generation_config: { speech_config: [{ voice }] },
+    }),
+  });
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error?.message ||
+        (isEn ? `Gemini voice error (${response.status})` : `Ошибка ИИ-озвучки Gemini (${response.status})`)
+    );
+  }
+
+  const audioParts = result?.steps
+    ?.filter((step) => step.type === 'model_output')
+    .flatMap((step) => step.content || [])
+    .filter((part) => part.type === 'audio' && part.data);
+  const audioBase64 = result?.output_audio?.data || audioParts?.[audioParts.length - 1]?.data;
+  if (!audioBase64) {
+    throw new Error(isEn ? 'Gemini returned no audio' : 'Gemini не вернул аудио');
+  }
+
+  return `data:audio/wav;base64,${audioBase64}`;
+}

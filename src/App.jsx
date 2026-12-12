@@ -4,8 +4,8 @@ import {
   Image as ImageIcon, Send, Plus, Trash2, Settings, LogOut,
   Cloud, RefreshCw, Brain, Menu, X, Download, Upload, ArrowLeftRight
 } from 'lucide-react';
-import { supabase, generateGameTurn, summarizeChronicle, generateSceneImage } from './lib/services';
-import { UI_THEMES, ART_STYLES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
+import { supabase, generateGameTurn, summarizeChronicle, generateSceneImage, generateSpeechAudio } from './lib/services';
+import { UI_THEMES, ART_STYLES, GEMINI_TTS_VOICES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
 
 function makeDefaultStats(lang) {
   return (DEFAULT_STATS_BY_LANG[lang] || DEFAULT_STATS_BY_LANG.ru).map((name) => ({
@@ -60,6 +60,11 @@ export default function App() {
 
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
+  const [selectedTtsVoice, setSelectedTtsVoice] = useState(() => {
+    const savedVoice = localStorage.getItem('gemini_tts_voice');
+    return GEMINI_TTS_VOICES.some((voice) => voice.id === savedVoice) ? savedVoice : 'Sulafat';
+  });
+  const [ttsError, setTtsError] = useState('');
   const [voices, setVoices] = useState([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
   const imageCredentialScope = session?.user?.id || 'offline';
@@ -90,6 +95,9 @@ export default function App() {
 
   const chatEndRef = useRef(null);
   const templateFileInputRef = useRef(null);
+  const speechAudioRef = useRef(null);
+  const speechRequestRef = useRef(0);
+  const speechAudioCacheRef = useRef(new Map());
   const [templateError, setTemplateError] = useState('');
   const theme = UI_THEMES[themeId] || UI_THEMES.aether;
   const sidebarPosition = sidebarPositionOverride || (
@@ -124,6 +132,12 @@ export default function App() {
     window.speechSynthesis?.addEventListener('voiceschanged', loadVoices);
     return () => window.speechSynthesis?.removeEventListener('voiceschanged', loadVoices);
   }, [lang]);
+
+  useEffect(() => () => {
+    speechRequestRef.current += 1;
+    speechAudioRef.current?.pause();
+    window.speechSynthesis?.cancel();
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -315,22 +329,88 @@ export default function App() {
     }
   }
 
-  function toggleSpeak(msgId, text) {
-    if (!window.speechSynthesis) return;
-    if (speakingId === msgId) {
-      window.speechSynthesis.cancel();
+  function fallbackToSystemVoice(requestId, msgId, text, error, failedAudio = null) {
+    if (requestId !== speechRequestRef.current) return;
+    if (failedAudio && speechAudioRef.current !== failedAudio) return;
+
+    speechAudioRef.current?.pause();
+    speechAudioRef.current = null;
+    const detail = error instanceof Error ? error.message : '';
+    setTtsError(`${t.ttsFallbackNotice}${detail ? ` ${detail}` : ''}`);
+
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      setTtsError(`${t.ttsFallbackNotice} ${t.ttsNoSystemVoice}${detail ? ` ${detail}` : ''}`);
       setSpeakingId(null);
       return;
     }
-    window.speechSynthesis.cancel();
+
     const utter = new SpeechSynthesisUtterance(text);
-    const voice = voices.find((v) => v.voiceURI === selectedVoiceURI);
+    const voice = voices.find((v) => v.voiceURI === selectedVoiceURI) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(lang === 'en' ? 'en' : 'ru'));
     if (voice) utter.voice = voice;
     utter.lang = lang === 'en' ? 'en-US' : 'ru-RU';
-    utter.rate = 1.05;
-    utter.onend = () => setSpeakingId(null);
-    setSpeakingId(msgId);
+    utter.rate = 1;
+    utter.onend = () => {
+      if (requestId === speechRequestRef.current) setSpeakingId(null);
+    };
+    utter.onerror = () => {
+      if (requestId === speechRequestRef.current) setSpeakingId(null);
+    };
     window.speechSynthesis.speak(utter);
+  }
+
+  async function toggleSpeak(msgId, text) {
+    if (speakingId === msgId) {
+      speechRequestRef.current += 1;
+      speechAudioRef.current?.pause();
+      speechAudioRef.current = null;
+      window.speechSynthesis?.cancel();
+      setSpeakingId(null);
+      return;
+    }
+
+    const requestId = speechRequestRef.current + 1;
+    speechRequestRef.current = requestId;
+    speechAudioRef.current?.pause();
+    speechAudioRef.current = null;
+    window.speechSynthesis?.cancel();
+    setTtsError('');
+    setSpeakingId(msgId);
+
+    const cacheKey = `${lang}:${selectedTtsVoice}:${text}`;
+    let playbackAudio = null;
+    try {
+      let audioUrl = speechAudioCacheRef.current.get(cacheKey);
+      if (!audioUrl) {
+        audioUrl = await generateSpeechAudio({ apiKey, text, voice: selectedTtsVoice, lang });
+        if (requestId !== speechRequestRef.current) return;
+        speechAudioCacheRef.current.set(cacheKey, audioUrl);
+        if (speechAudioCacheRef.current.size > 8) {
+          const oldestKey = speechAudioCacheRef.current.keys().next().value;
+          speechAudioCacheRef.current.delete(oldestKey);
+        }
+      }
+      if (requestId !== speechRequestRef.current) return;
+
+      playbackAudio = new Audio(audioUrl);
+      speechAudioRef.current = playbackAudio;
+      playbackAudio.onended = () => {
+        if (requestId === speechRequestRef.current) {
+          speechAudioRef.current = null;
+          setSpeakingId(null);
+        }
+      };
+      playbackAudio.onerror = () => fallbackToSystemVoice(
+        requestId,
+        msgId,
+        text,
+        new Error(lang === 'en' ? 'Audio playback failed' : 'Не удалось воспроизвести аудио'),
+        playbackAudio
+      );
+      await playbackAudio.play();
+    } catch (error) {
+      fallbackToSystemVoice(requestId, msgId, text, error, playbackAudio);
+    }
   }
 
   async function handleCreateCustomStory(e) {
@@ -1251,14 +1331,18 @@ export default function App() {
                 />
               </label>
               <select
-                value={selectedVoiceURI}
-                onChange={(e) => setSelectedVoiceURI(e.target.value)}
+                value={selectedTtsVoice}
+                onChange={(e) => {
+                  setSelectedTtsVoice(e.target.value);
+                  localStorage.setItem('gemini_tts_voice', e.target.value);
+                }}
                 className={'w-full px-2 py-1.5 rounded-lg border ' + theme.card}
               >
-                {voices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>
+                {GEMINI_TTS_VOICES.map((voice) => (
+                  <option key={voice.id} value={voice.id}>{voice.id} — {voice.tone[lang] || voice.tone.ru}</option>
                 ))}
               </select>
+              <p className={'leading-relaxed ' + theme.muted}>{t.ttsFreeNote}</p>
             </div>
           </>
         )}
@@ -1426,6 +1510,14 @@ export default function App() {
       {session && syncError && (
         <div role="alert" className="mx-4 mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {t.syncErrorDetail}: {syncError}
+        </div>
+      )}
+      {ttsError && (
+        <div role="alert" className="mx-4 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <span>{ttsError}</span>
+          <button type="button" onClick={() => setTtsError('')} aria-label="Dismiss voice error" className="cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

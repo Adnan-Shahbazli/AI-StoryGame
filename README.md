@@ -35,7 +35,7 @@
 | 📊 **RPG-система** | Автоматическое и ручное управление HP, выносливостью, кошельком, 12 статами (0–10) и рюкзаком |
 | 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 12 ходов |
 | 🎨 **Арты сцен (Cloudflare FLUX.1 Schnell)** | Генерация иллюстраций по описанию сцены; серверная интеграция через Vercel |
-| 🌐 **RU / EN и озвучка** | Мгновенное переключение языка интерфейса и генерации ИИ + встроенный TTS с выбором голоса |
+| 🌐 **RU / EN и ИИ-озвучка** | Gemini 3.8 Flash TTS с выбором выразительного голоса; используется Gemini API Key, бесплатная квота ограничена |
 | ☁️ **Облако + Офлайн** | Синхронизация между устройствами через **Supabase** или локальная работа в `localStorage` |
 
 
@@ -111,7 +111,7 @@ create policy "Users manage own campaigns" on public.campaigns for all using (au
 | 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
 | 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
 | 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a Vercel API proxy |
-| 🌐 **Bilingual & TTS** | Instant EN / RU switching for both UI and AI narration, paired with built-in Text-to-Speech |
+| 🌐 **Bilingual & AI voice** | Gemini 3.8 Flash TTS with selectable expressive voices; uses your Gemini API key and its limited free quota |
 | ☁️ **Cloud + Offline** | Cross-device sync via **Supabase** with full offline fallback via `localStorage` |
 
 

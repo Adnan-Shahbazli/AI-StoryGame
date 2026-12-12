@@ -112,6 +112,15 @@ export const ART_STYLES = [
   { id: 'pixel', label: { ru: 'Пиксель-арт (16-bit RPG)', en: 'Pixel Art (16-bit RPG)' }, prompt: 'detailed 16-bit JRPG pixel art scene, rich colors, atmospheric lighting' },
 ];
 
+export const GEMINI_TTS_VOICES = [
+  { id: 'Sulafat', tone: { ru: 'Тёплый', en: 'Warm' } },
+  { id: 'Kore', tone: { ru: 'Выразительный', en: 'Expressive' } },
+  { id: 'Aoede', tone: { ru: 'Мягкий', en: 'Breezy' } },
+  { id: 'Puck', tone: { ru: 'Бодрый', en: 'Upbeat' } },
+  { id: 'Charon', tone: { ru: 'Спокойный', en: 'Informative' } },
+  { id: 'Zephyr', tone: { ru: 'Светлый', en: 'Bright' } },
+];
+
 export const DEFAULT_STATS_BY_LANG = {
   ru: ['Сила', 'Выносливость', 'Скорость', 'Реакция', 'Интеллект', 'Логика', 'Харизма', 'Воля', 'Выживание', 'Ближний бой', 'Дальний бой', 'Техника / Магия'],
   en: ['Strength', 'Endurance', 'Speed', 'Reflexes', 'Intelligence', 'Logic', 'Charisma', 'Willpower', 'Survival', 'Melee Combat', 'Ranged Combat', 'Tech / Magic'],
@@ -203,6 +212,9 @@ export const TRANSLATIONS = {
     statusLabel: 'Состояние:',
     charsHeader: 'Характеристики',
     ttsHeader: 'Озвучка ответов',
+    ttsFreeNote: 'Естественный голос Gemini 3.8 TTS через твой Gemini API Key. Бесплатная квота ограничена; при подключённой оплате Google может взимать плату.',
+    ttsFallbackNotice: 'ИИ-озвучка не сработала, пробую голос устройства.',
+    ttsNoSystemVoice: 'Этот браузер не поддерживает системную озвучку.',
     autoTts: 'Авто-озвучка новых реплик',
     invHint: 'ИИ сам добавляет и убирает предметы по ходу сюжета, но ты можешь править рюкзак вручную.',
     addItemHeader: 'Добавить предмет вручную',
@@ -324,6 +336,9 @@ export const TRANSLATIONS = {
     statusLabel: 'Condition:',
     charsHeader: 'Attributes',
     ttsHeader: 'Voice Narration (TTS)',
+    ttsFreeNote: 'Natural Gemini 3.8 TTS using your Gemini API key. Free quota is limited; Google may charge if billing is enabled.',
+    ttsFallbackNotice: 'AI voice failed; trying your device voice.',
+    ttsNoSystemVoice: 'This browser does not support system speech.',
     autoTts: 'Auto-speak new replies',
     invHint: 'The AI adds and removes items automatically during the story, or you can edit your bag manually.',
     addItemHeader: 'Add Item Manually',
