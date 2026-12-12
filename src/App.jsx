@@ -704,6 +704,14 @@ export default function App() {
             onChange={(e) => setKeyInput(e.target.value)}
             className={'w-full px-4 py-3 rounded-xl border focus:outline-none ' + theme.card}
           />
+          <a
+            href="https://aistudio.google.com/app/apikey"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-xs text-indigo-300 hover:underline"
+          >
+            {t.geminiKeyLink}
+          </a>
 
           <div className="space-y-2 border-t border-white/10 pt-4">
             <p className={'text-sm font-semibold ' + theme.text}>{t.imageCredentialsTitle}</p>
