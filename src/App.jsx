@@ -606,7 +606,7 @@ export default function App() {
         id: aiMsgId,
         role: 'ai',
         text: aiData.narration,
-        choices: aiData.choices?.slice(0, 3) || [],
+        choices: aiData.choices || [],
         imageUrl: generatedImageUrl,
         imagePrompt: aiData.imagePrompt || aiData.narration.slice(0, 200),
       };

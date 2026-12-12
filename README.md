@@ -31,7 +31,7 @@
 
 | Функция | Описание |
 | :--- | :--- |
-| 🧠 **ИИ-Мастер (Gemini 2.5)** | Живое повествование, диалоги и реальные последствия действий без «сюжетной брони» |
+| 🧠 **ИИ-Мастер (Gemini 3.5 Flash-Lite)** | Живое повествование, три разных контекстных действия и реальные последствия без «сюжетной брони» |
 | 📊 **RPG-система** | Автоматическое и ручное управление HP, выносливостью, кошельком, 12 статами (0–10) и рюкзаком |
 | 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 12 ходов |
 | 🎨 **Арты сцен (Cloudflare FLUX.1 Schnell)** | Генерация иллюстраций по описанию сцены; серверная интеграция через Vercel |
@@ -107,7 +107,7 @@ create policy "Users manage own campaigns" on public.campaigns for all using (au
 
 | Feature | Description |
 | :--- | :--- |
-| 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 2.5 Flash with dynamic consequences and zero plot armor |
+| 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 3.5 Flash-Lite with three distinct, scene-aware actions and dynamic consequences |
 | 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
 | 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
 | 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a Vercel API proxy |

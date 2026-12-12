@@ -34,6 +34,82 @@ function parseModelJson(rawText) {
   return JSON.parse(cleaned);
 }
 
+const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+const GAME_TURN_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    narration: { type: 'string' },
+    choices: { type: 'array', items: { type: 'string' } },
+    vitalsUpdate: {
+      type: 'object',
+      properties: {
+        hp: { type: 'integer' },
+        stamina: { type: 'integer' },
+        hunger: { type: 'string' },
+        gold: { type: 'string' },
+        rank: { type: 'string' },
+      },
+      required: ['hp', 'stamina', 'hunger', 'gold', 'rank'],
+    },
+    inventoryChanges: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['add', 'remove'] },
+          name: { type: 'string' },
+          qty: { type: 'integer' },
+          desc: { type: 'string' },
+        },
+        required: ['action', 'name', 'qty'],
+      },
+    },
+    statChanges: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          delta: { type: 'integer' },
+        },
+        required: ['name', 'delta'],
+      },
+    },
+    shouldGenerateImage: { type: 'boolean' },
+    imagePrompt: { type: 'string' },
+  },
+  required: [
+    'narration',
+    'choices',
+    'vitalsUpdate',
+    'inventoryChanges',
+    'statChanges',
+    'shouldGenerateImage',
+    'imagePrompt',
+  ],
+};
+
+async function requestGeminiInteraction(apiKey, payload) {
+  const response = await fetch(GEMINI_INTERACTIONS_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({ store: false, ...payload }),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { response, data };
+}
+
+function getInteractionText(data) {
+  const textParts = data?.steps
+    ?.filter((step) => step.type === 'model_output')
+    .flatMap((step) => step.content || [])
+    .filter((part) => part.type === 'text' && part.text);
+  return data?.output_text || textParts?.map((part) => part.text).join('') || '';
+}
+
 /**
  * Генерация следующего хода через Google Gemini API со строгой JSON-схемой
  * и поддержкой выбранного языка (ru / en).
@@ -71,14 +147,20 @@ Rank: ${character.rank} | HP: ${vitals.hp}/${vitals.maxHp} | Stamina: ${vitals.s
 Attributes: ${stats.map((s) => `${s.name}: ${s.value}/${s.max}`).join(', ')}
 Inventory: ${inventory.map((i) => `${i.name} (x${i.qty})`).join(', ') || 'Empty'}
 
+CHOICE RULES:
+- Provide exactly 3 distinct, immediately actionable choices that fit the current scene and narration.
+- Write each as an action or line of dialogue the player can choose; do not narrate its result or guarantee success.
+- Make the approaches meaningfully different: cautious/exploratory, tactical/social/resourceful, and risky/unconventional. Adapt these roles to the scene instead of forcing an irrelevant action.
+- Never offer actions that contradict the scene, repeat the player's just-completed action, require unavailable items, or merely paraphrase another choice.
+
 OUTPUT FORMAT:
 Return STRICTLY valid JSON without markdown wrappers using this exact schema:
 {
   "narration": "Scene text strictly in ${targetLangName} (2-4 atmospheric paragraphs with dialogue and consequences).",
   "choices": [
-    "First action/dialogue option in ${targetLangName} (cautious or diplomatic)",
-    "Second action/dialogue option in ${targetLangName} (tactical, clever, or bold)",
-    "Third action/dialogue option in ${targetLangName} (risky or unconventional)"
+    "A distinct cautious or exploratory player action in ${targetLangName}",
+    "A distinct tactical, social, or resourceful player action in ${targetLangName}",
+    "A distinct risky or unconventional player action in ${targetLangName}"
   ],
   "vitalsUpdate": {
     "hp": 100,
@@ -103,48 +185,53 @@ NOTES:
 - Leave "inventoryChanges" and "statChanges" as empty arrays [] if nothing changed. Update "gold" in "vitalsUpdate" whenever currency is spent or gained.
 - Set "shouldGenerateImage": true ONLY on truly pivotal, dramatic, or visually striking moments (new location, major NPC encounter, intense battle), roughly once every 4-6 turns.`;
 
-  // Слой 3 памяти: последние 12 сообщений для живого контекста диалога
-  const historyContents = messages.slice(-12).map((m) => ({
-    role: m.role === 'user' ? 'user' : 'model',
-    parts: [{ text: m.text }],
-  }));
+  const recentMessages = messages.slice(-12);
+  const lastMessage = recentMessages[recentMessages.length - 1];
+  if (lastMessage?.role !== 'user' || lastMessage.text !== playerAction) {
+    recentMessages.push({ role: 'user', text: playerAction });
+  }
+  const conversation = recentMessages
+    .map((message) => `${message.role === 'user' ? 'Player' : 'Game Master'}: ${message.text}`)
+    .join('\n\n');
 
-  historyContents.push({
-    role: 'user',
-    parts: [{ text: playerAction }],
+  const { response, data } = await requestGeminiInteraction(apiKey, {
+    model: 'gemini-3.5-flash-lite',
+    system_instruction: systemInstruction,
+    input: conversation,
+    generation_config: { temperature: 0.85 },
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: GAME_TURN_RESPONSE_SCHEMA,
+    },
   });
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: historyContents,
-        generationConfig: {
-          temperature: 0.85,
-          responseMimeType: 'application/json',
-        },
-      }),
-    }
-  );
-
   if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
     throw new Error(
-      err?.error?.message ||
+      data?.error?.message ||
         (isEn ? `Gemini API Error (${response.status})` : `Ошибка Gemini API (${response.status})`)
     );
   }
 
-  const data = await response.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const rawText = getInteractionText(data);
   if (!rawText) {
     throw new Error(isEn ? 'Empty response from AI model' : 'Пустой ответ от нейросети');
   }
 
-  return parseModelJson(rawText);
+  const gameTurn = parseModelJson(rawText);
+  const choices = Array.isArray(gameTurn.choices)
+    ? gameTurn.choices.map((choice) => (typeof choice === 'string' ? choice.trim() : ''))
+    : [];
+  const distinctChoices = new Set(choices.map((choice) => choice.toLocaleLowerCase().replace(/\s+/g, ' ')));
+  if (choices.length !== 3 || choices.some((choice) => !choice) || distinctChoices.size !== 3) {
+    throw new Error(
+      isEn
+        ? 'The AI did not return 3 distinct actions. Please try again.'
+        : 'ИИ не вернул 3 разных варианта действий. Попробуй отправить ход ещё раз.'
+    );
+  }
+
+  return { ...gameTurn, choices };
 }
 
 /**
@@ -167,21 +254,18 @@ ${oldChronicle || (isEn ? 'None' : 'Нет')}
 NEW EVENTS:
 ${transcript}`;
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3 },
-      }),
-    }
-  );
+  const { response, data } = await requestGeminiInteraction(apiKey, {
+    model: 'gemini-3.5-flash-lite',
+    system_instruction: `You are a continuity editor. Preserve important facts and write only in ${targetLangName}.`,
+    input: prompt,
+    generation_config: { temperature: 0.3 },
+  });
 
-  if (!response.ok) return oldChronicle;
-  const data = await response.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || oldChronicle;
+  if (!response.ok) {
+    console.warn('Chronicle summarization failed:', data?.error?.message || response.status);
+    return oldChronicle;
+  }
+  return getInteractionText(data) || oldChronicle;
 }
 
 /**
@@ -232,6 +316,7 @@ export async function generateSpeechAudio({ apiKey, text, voice = 'Sulafat', lan
       'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({
+      store: false,
       model: 'gemini-3.8-flash-tts',
       input: [{
         type: 'user_input',
