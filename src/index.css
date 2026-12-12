@@ -287,6 +287,69 @@
   box-shadow: 0 0 10px currentColor;
 }
 
+.hud-theme--parchment {
+  color: #302318;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(255, 250, 230, 0.72), transparent 38%),
+    radial-gradient(ellipse at 88% 92%, rgba(139, 94, 43, 0.12), transparent 42%),
+    repeating-linear-gradient(7deg, rgba(91, 61, 30, 0.018) 0 1px, transparent 1px 5px);
+}
+
+.hud-theme--parchment h1,
+.hud-theme--parchment h2,
+.hud-theme--parchment h3,
+.hud-theme--parchment .story-message {
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+}
+
+.hud-theme--parchment .app-header {
+  background-image: linear-gradient(110deg, rgba(255, 249, 229, 0.72), rgba(212, 188, 145, 0.68));
+  box-shadow: 0 5px 18px rgba(89, 61, 30, 0.12);
+}
+
+.hud-theme--parchment .creator-panel,
+.hud-theme--parchment .story-list-card,
+.hud-theme--parchment .hero-status-panel,
+.hud-theme--parchment .story-message,
+.hud-theme--parchment .hud-sidebar {
+  border-style: double;
+  border-width: 3px;
+  border-radius: 3px 14px 4px 12px !important;
+  box-shadow: inset 0 0 30px rgba(125, 86, 40, 0.08), 0 8px 22px rgba(83, 55, 28, 0.13);
+}
+
+.hud-theme--parchment .creator-panel,
+.hud-theme--parchment .story-message--narrator,
+.hud-theme--parchment .hud-sidebar {
+  background-image:
+    linear-gradient(135deg, rgba(255, 251, 235, 0.42), transparent 58%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(105, 78, 42, 0.025) 32px);
+}
+
+.hud-theme--parchment .story-message--player {
+  background-color: rgba(165, 121, 63, 0.13);
+  border-style: solid;
+}
+
+.hud-theme--parchment .text-indigo-400,
+.hud-theme--parchment .hud-choices > button > span:first-child {
+  color: #805127 !important;
+}
+
+.hud-theme--parchment .hud-resource-track {
+  background-color: rgba(73, 52, 30, 0.16);
+  border: 1px solid rgba(112, 82, 45, 0.28);
+  padding: 1px;
+}
+
+.hud-theme--parchment .hud-resource-fill {
+  border-radius: 1px;
+}
+
+.hud-theme--parchment .hud-sidebar {
+  border-color: rgba(112, 82, 45, 0.55);
+}
+
 .hud-theme--aether button,
 .hud-theme--bloodmoon button,
 .hud-theme--ocean button,
@@ -310,5 +373,75 @@
   .hud-theme--forest button,
   .hud-theme--amethyst button {
     transition: none;
+  }
+}
+
+@supports (height: 100dvh) {
+  .mobile-game-screen {
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    min-height: 3.25rem;
+    gap: 0.35rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .app-header > div:first-child {
+    min-width: 0;
+    gap: 0.45rem;
+  }
+
+  .app-header > div:last-child {
+    min-width: 0;
+    flex-shrink: 0;
+    gap: 0.3rem;
+  }
+
+  .app-header select {
+    max-width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hud-story-log {
+    padding: 0.75rem;
+    scroll-padding-bottom: 1rem;
+  }
+
+  .story-message {
+    padding: 0.85rem;
+    line-height: 1.55;
+  }
+
+  .hud-composer {
+    padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom));
+  }
+
+  .hud-composer input {
+    min-width: 0;
+  }
+
+  .hud-choices > button {
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
+    line-height: 1.35;
+  }
+
+  .hud-theme--forest .hud-sidebar {
+    margin: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header > div:first-child > button > span {
+    display: none;
+  }
+
+  .app-header select {
+    max-width: 5.5rem;
   }
 }

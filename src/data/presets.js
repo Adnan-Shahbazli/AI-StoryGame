@@ -90,6 +90,19 @@
     accentBorder: 'border-violet-500/40',
     badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
   },
+  parchment: {
+    id: 'parchment',
+    name: 'Parchment (Manuscript)',
+    hudClass: 'hud-theme--parchment',
+    bg: 'bg-[#e9dcc0]',
+    panel: 'bg-[#e1cfaa]/95 border-[#9b7b4e]',
+    card: 'bg-[#eee2c8] border-[#b39a6f]',
+    text: 'text-[#302318]',
+    muted: 'text-[#705c3f]',
+    accent: 'bg-[#7a4d25] hover:bg-[#603a1c] text-[#fff3db]',
+    accentBorder: 'border-[#8c5c30]/50',
+    badge: 'bg-[#c6a66f]/25 text-[#684523] border-[#a8834e]/50',
+  },
 };
 
 export const ART_STYLES = [
