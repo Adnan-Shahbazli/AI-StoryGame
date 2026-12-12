@@ -222,27 +222,6 @@ export default function App() {
     }
   }
 
-  async function handleGoogleAuth() {
-    if (!supabase) {
-      setAuthError(t.supabaseConfigMissing);
-      return;
-    }
-    setAuthLoading(true);
-    setAuthError('');
-    setAuthMessage('');
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      });
-      if (error) setAuthError(error.message);
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : t.authUnexpectedError);
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
   function toggleSpeak(msgId, text) {
     if (!window.speechSynthesis) return;
     if (speakingId === msgId) {
@@ -520,14 +499,6 @@ export default function App() {
                 {t.signupBtn}
               </button>
             </div>
-            <button
-              type="button"
-              disabled={!supabase || authLoading}
-              onClick={handleGoogleAuth}
-              className={'w-full py-2.5 rounded-xl border hover:opacity-90 transition cursor-pointer ' + theme.card}
-            >
-              {t.googleLoginBtn}
-            </button>
           </div>
 
           <div className="pt-2 border-t border-white/10 text-center">
