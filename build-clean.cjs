@@ -1,0 +1,53 @@
+const fs = require('fs');
+
+const presetsCode = [
+  "export const UI_THEMES = {",
+  "  aether: {",
+  "    id: 'aether',",
+  "    name: 'Aether Dark (RPG)',",
+  "    bg: 'bg-slate-950',",
+  "    panel: 'bg-slate-900/90 border-slate-800',",
+  "    card: 'bg-slate-900 border-slate-800',",
+  "    text: 'text-slate-100',",
+  "    muted: 'text-slate-400',",
+  "    accent: 'bg-indigo-600 hover:bg-indigo-500 text-white',",
+  "    accentBorder: 'border-indigo-500/40',",
+  "    badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',",
+  "  },",
+  "  grimoire: {",
+  "    id: 'grimoire',",
+  "    name: 'Grimoire (Фэнтези)',",
+  "    bg: 'bg-[#17120e]',",
+  "    panel: 'bg-[#211a14]/95 border-[#3b2f24]',",
+  "    card: 'bg-[#261e17] border-[#3d3024]',",
+  "    text: 'text-[#f3eadf]',",
+  "    muted: 'text-[#b5a490]',",
+  "    accent: 'bg-amber-700 hover:bg-amber-600 text-amber-50',",
+  "    accentBorder: 'border-amber-600/40',",
+  "    badge: 'bg-amber-600/15 text-amber-300 border-amber-600/30',",
+  "  },",
+  "  terminal: {",
+  "    id: 'terminal',",
+  "    name: 'Terminal (Хакер/CRT)',",
+  "    bg: 'bg-black',",
+  "    panel: 'bg-zinc-950 border-emerald-900/60',",
+  "    card: 'bg-zinc-950 border-emerald-800/50',",
+  "    text: 'text-emerald-300',",
+  "    muted: 'text-emerald-600',",
+  "    accent: 'bg-emerald-700 hover:bg-emerald-600 text-black font-semibold',",
+  "    accentBorder: 'border-emerald-500/40',",
+  "    badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',",
+  "  },",
+  "};",
+  "",
+  "export const ART_STYLES = [",
+  "  { id: 'anime', label: 'Аниме (Тёмное фэнтези)', prompt: 'high quality dark fantasy anime key visual, detailed lighting, dramatic atmosphere, ufotable style' },",
+  "  { id: 'semireal', label: 'Полуреализм (Concept Art)', prompt: 'detailed fantasy digital concept art, atmospheric lighting, painterly textures, cinematic composition' },",
+  "  { id: 'darkfantasy', label: 'Мрачное фэнтези (Oil)', prompt: 'gritty dark fantasy illustration, moody shadows, realistic armor and textures, dramatic chiaroscuro' },",
+  "  { id: 'pixel', label: 'Пиксель-арт (16-bit RPG)', prompt: 'detailed 16-bit JRPG pixel art scene, rich colors, atmospheric lighting' },",
+  "];"
+].join('\n');
+
+fs.mkdirSync('src/data', { recursive: true });
+fs.writeFileSync('src/data/presets.js', presetsCode, 'utf8');
+console.log('presets.js OK');
