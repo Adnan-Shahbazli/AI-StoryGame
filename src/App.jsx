@@ -2,7 +2,7 @@
 import {
   Shield, Backpack, BookOpen, Sparkles, Volume2, VolumeX,
   Image as ImageIcon, Send, Plus, Trash2, Settings, LogOut,
-  Cloud, RefreshCw, Brain, Menu, X, Download, Upload
+  Cloud, RefreshCw, Brain, Menu, X, Download, Upload, ArrowLeftRight
 } from 'lucide-react';
 import { supabase, generateGameTurn, summarizeChronicle, generateSceneImage } from './lib/services';
 import { UI_THEMES, ART_STYLES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
@@ -41,6 +41,10 @@ export default function App() {
   const [imageCredentialDraft, setImageCredentialDraft] = useState(null);
   const [imageCredentialError, setImageCredentialError] = useState('');
   const [themeId, setThemeId] = useState(() => localStorage.getItem('ui_theme') || 'aether');
+  const [sidebarPositionOverride, setSidebarPositionOverride] = useState(() => {
+    const saved = localStorage.getItem('sidebar_position');
+    return saved === 'left' || saved === 'right' ? saved : '';
+  });
   const [syncStatus, setSyncStatus] = useState('saved');
   const [syncError, setSyncError] = useState('');
 
@@ -88,7 +92,16 @@ export default function App() {
   const templateFileInputRef = useRef(null);
   const [templateError, setTemplateError] = useState('');
   const theme = UI_THEMES[themeId] || UI_THEMES.aether;
+  const sidebarPosition = sidebarPositionOverride || (
+    ['grimoire', 'terminal', 'amethyst'].includes(themeId) ? 'left' : 'right'
+  );
   const activeCampaign = campaigns.find((c) => c.id === activeCampaignId);
+
+  function toggleSidebarPosition() {
+    const nextPosition = sidebarPosition === 'left' ? 'right' : 'left';
+    setSidebarPositionOverride(nextPosition);
+    localStorage.setItem('sidebar_position', nextPosition);
+  }
 
   function switchLanguage(nextLang) {
     setLang(nextLang);
@@ -845,6 +858,17 @@ export default function App() {
 
         {screen === 'play' && (
           <button
+            onClick={toggleSidebarPosition}
+            title={sidebarPosition === 'left' ? t.moveSidebarRight : t.moveSidebarLeft}
+            aria-label={sidebarPosition === 'left' ? t.moveSidebarRight : t.moveSidebarLeft}
+            className={'hidden lg:inline-flex p-2 rounded-lg border hover:opacity-80 cursor-pointer ' + theme.card}
+          >
+            <ArrowLeftRight className="w-4 h-4" />
+          </button>
+        )}
+
+        {screen === 'play' && (
+          <button
             onClick={() => setMobileDrawerOpen(true)}
             className={'lg:hidden p-2 rounded-lg border ' + theme.card}
           >
@@ -1507,18 +1531,28 @@ export default function App() {
           </div>
         </div>
 
-        <aside className={'hud-sidebar hidden lg:block w-88 border-l ' + theme.panel}>
+        <aside className={'hud-sidebar hud-sidebar--' + sidebarPosition + ' hidden lg:block w-88 border-l ' + theme.panel}>
           <SidePanelContent />
         </aside>
 
         {mobileDrawerOpen && (
-          <div className="hud-drawer fixed inset-0 z-50 lg:hidden flex justify-end bg-black/60 backdrop-blur-xs">
-            <div className={'hud-sidebar w-80 max-w-[88vw] h-full border-l flex flex-col ' + theme.panel}>
+          <div className={'hud-drawer hud-drawer--' + sidebarPosition + ' fixed inset-0 z-50 lg:hidden flex justify-end bg-black/60 backdrop-blur-xs'}>
+            <div className={'hud-sidebar hud-sidebar--' + sidebarPosition + ' w-80 max-w-[88vw] h-full border-l flex flex-col ' + theme.panel}>
               <div className="p-3 border-b border-white/10 flex justify-between items-center">
                 <span className="font-bold text-sm">{t.drawerTitle}</span>
-                <button onClick={() => setMobileDrawerOpen(false)} className="p-1">
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={toggleSidebarPosition}
+                    title={sidebarPosition === 'left' ? t.moveSidebarRight : t.moveSidebarLeft}
+                    aria-label={sidebarPosition === 'left' ? t.moveSidebarRight : t.moveSidebarLeft}
+                    className="p-1"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => setMobileDrawerOpen(false)} className="p-1">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
               <div className="flex-1 overflow-hidden">
                 <SidePanelContent />

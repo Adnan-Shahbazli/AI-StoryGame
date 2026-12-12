@@ -59,14 +59,20 @@
   background-image: linear-gradient(135deg, rgba(180, 125, 59, 0.09), transparent 55%);
 }
 
-.hud-theme--grimoire .hud-sidebar {
-  order: -1;
-  border-left: 0;
+.hud-theme--grimoire .hud-sidebar--left {
   border-right: 3px double rgba(181, 133, 77, 0.28);
 }
 
-.hud-theme--grimoire .hud-drawer {
+.hud-theme--grimoire .hud-sidebar--right {
+  border-left: 3px double rgba(181, 133, 77, 0.28);
+}
+
+.hud-theme--grimoire .hud-drawer--left {
   justify-content: flex-start;
+}
+
+.hud-theme--grimoire .hud-drawer--right {
+  justify-content: flex-end;
 }
 
 .hud-theme--grimoire .story-message--player {
@@ -101,14 +107,20 @@
   border-left: 3px solid rgba(16, 185, 129, 0.65);
 }
 
-.hud-theme--terminal .hud-sidebar {
-  order: -1;
-  border-left: 0;
+.hud-theme--terminal .hud-sidebar--left {
   border-right: 1px dashed rgba(16, 185, 129, 0.38);
 }
 
-.hud-theme--terminal .hud-drawer {
+.hud-theme--terminal .hud-sidebar--right {
+  border-left: 1px dashed rgba(16, 185, 129, 0.38);
+}
+
+.hud-theme--terminal .hud-drawer--left {
   justify-content: flex-start;
+}
+
+.hud-theme--terminal .hud-drawer--right {
+  justify-content: flex-end;
 }
 
 .hud-theme--terminal .story-message--player {
@@ -156,7 +168,11 @@
   background-color: rgba(225, 29, 72, 0.12);
 }
 
-.hud-theme--bloodmoon .hud-sidebar {
+.hud-theme--bloodmoon .hud-sidebar--left {
+  border-right: 3px double rgba(244, 63, 94, 0.35);
+}
+
+.hud-theme--bloodmoon .hud-sidebar--right {
   border-left: 3px double rgba(244, 63, 94, 0.35);
 }
 
@@ -260,18 +276,22 @@
   box-shadow: 0 0 26px rgba(124, 58, 237, 0.12);
 }
 
-.hud-theme--amethyst .hud-sidebar {
+.hud-theme--amethyst .hud-sidebar--left {
+  border-right: 1px solid rgba(196, 181, 253, 0.2);
+  box-shadow: inset -1px 0 rgba(196, 181, 253, 0.13), 10px 0 30px rgba(76, 29, 149, 0.08);
+}
+
+.hud-theme--amethyst .hud-sidebar--right {
+  border-left: 1px solid rgba(196, 181, 253, 0.2);
   box-shadow: inset 1px 0 rgba(196, 181, 253, 0.13), -10px 0 30px rgba(76, 29, 149, 0.08);
 }
 
-.hud-theme--amethyst .hud-sidebar {
-  order: -1;
-  border-left: 0;
-  border-right: 1px solid rgba(196, 181, 253, 0.2);
+.hud-theme--amethyst .hud-drawer--left {
+  justify-content: flex-start;
 }
 
-.hud-theme--amethyst .hud-drawer {
-  justify-content: flex-start;
+.hud-theme--amethyst .hud-drawer--right {
+  justify-content: flex-end;
 }
 
 .hud-theme--amethyst .story-message--player {
@@ -444,4 +464,26 @@
   .app-header select {
     max-width: 5.5rem;
   }
+}
+
+.hud-sidebar--left {
+  order: -1;
+  border-left: 0;
+  border-right-width: 1px;
+  border-right-style: solid;
+}
+
+.hud-sidebar--right {
+  order: 0;
+  border-right: 0;
+  border-left-width: 1px;
+  border-left-style: solid;
+}
+
+.hud-drawer--left {
+  justify-content: flex-start;
+}
+
+.hud-drawer--right {
+  justify-content: flex-end;
 }
