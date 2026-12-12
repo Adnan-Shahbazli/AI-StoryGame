@@ -1,19 +1,24 @@
 ﻿import { createClient } from '@supabase/supabase-js';
 import { ART_STYLES } from '../data/presets';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const configuredSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-let hasValidSupabaseUrl = false;
+let supabaseUrl = '';
 
 try {
-  const parsedUrl = new URL(supabaseUrl);
-  hasValidSupabaseUrl = parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:';
+  const parsedUrl = new URL(configuredSupabaseUrl);
+  if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
+    if (/\/rest\/v1\/?$/i.test(parsedUrl.pathname)) {
+      parsedUrl.pathname = '/';
+    }
+    supabaseUrl = parsedUrl.toString().replace(/\/$/, '');
+  }
 } catch {
-  hasValidSupabaseUrl = false;
+  supabaseUrl = '';
 }
 
 export const supabase =
-  hasValidSupabaseUrl && supabaseAnonKey
+  supabaseUrl && supabaseAnonKey
     ? createClient(supabaseUrl, supabaseAnonKey)
     : null;
 
