@@ -74,6 +74,9 @@ create table if not exists public.campaigns (
 );
 alter table public.user_settings enable row level security;
 alter table public.campaigns enable row level security;
+grant usage on schema public to authenticated;
+grant select, insert, update on public.user_settings to authenticated;
+grant select, insert, update, delete on public.campaigns to authenticated;
 create policy "Users manage own settings" on public.user_settings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Users manage own campaigns" on public.campaigns for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```

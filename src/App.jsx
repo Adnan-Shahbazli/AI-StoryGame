@@ -31,6 +31,7 @@ export default function App() {
   const [keyInput, setKeyInput] = useState('');
   const [themeId, setThemeId] = useState(() => localStorage.getItem('ui_theme') || 'aether');
   const [syncStatus, setSyncStatus] = useState('saved');
+  const [syncError, setSyncError] = useState('');
 
   const [screen, setScreen] = useState('hub');
   const [campaigns, setCampaigns] = useState([]);
@@ -112,12 +113,13 @@ export default function App() {
 
   async function loadCloudData(userId) {
     setSyncStatus('syncing');
+    setSyncError('');
     try {
-      const { data: settings } = await supabase
+      const { data: settings, error: settingsError } = await supabase
         .from('user_settings')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       if (settings) {
         if (settings.gemini_api_key) {
@@ -130,24 +132,32 @@ export default function App() {
         }
       }
 
-      const { data: rows } = await supabase
+      const { data: rows, error: campaignsError } = await supabase
         .from('campaigns')
         .select('*')
         .eq('user_id', userId)
         .order('updated_at', { ascending: false });
 
+      if (campaignsError) throw campaignsError;
       if (rows) {
         setCampaigns(rows.map((r) => ({ ...r.data, id: r.id, title: r.title })));
       }
-      setSyncStatus('saved');
-    } catch {
+      if (settingsError) {
+        setSyncStatus('error');
+        setSyncError(settingsError.message);
+      } else {
+        setSyncStatus('saved');
+      }
+    } catch (error) {
+      loadLocalData();
       setSyncStatus('error');
+      setSyncError(error instanceof Error ? error.message : t.syncUnexpectedError);
     }
   }
 
   function loadLocalData() {
     const saved = localStorage.getItem('local_campaigns');
-    if (saved) setCampaigns(JSON.parse(saved));
+    setCampaigns(saved ? JSON.parse(saved) : []);
   }
 
   async function saveSettings(newKey = apiKey, newTheme = themeId) {
@@ -155,13 +165,20 @@ export default function App() {
     localStorage.setItem('ui_theme', newTheme);
     if (supabase && session?.user) {
       setSyncStatus('syncing');
-      const { error } = await supabase.from('user_settings').upsert({
-        user_id: session.user.id,
-        gemini_api_key: newKey,
-        ui_theme: newTheme,
-        updated_at: new Date().toISOString(),
-      });
-      setSyncStatus(error ? 'error' : 'saved');
+      setSyncError('');
+      try {
+        const { error } = await supabase.from('user_settings').upsert({
+          user_id: session.user.id,
+          gemini_api_key: newKey,
+          ui_theme: newTheme,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+        setSyncStatus('saved');
+      } catch (error) {
+        setSyncStatus('error');
+        setSyncError(error instanceof Error ? error.message : t.syncUnexpectedError);
+      }
     }
   }
 
@@ -177,14 +194,21 @@ export default function App() {
 
     if (supabase && session?.user) {
       setSyncStatus('syncing');
-      const { error } = await supabase.from('campaigns').upsert({
-        id: updatedCampaign.id,
-        user_id: session.user.id,
-        title: updatedCampaign.title,
-        data: updatedCampaign,
-        updated_at: new Date().toISOString(),
-      });
-      setSyncStatus(error ? 'error' : 'saved');
+      setSyncError('');
+      try {
+        const { error } = await supabase.from('campaigns').upsert({
+          id: updatedCampaign.id,
+          user_id: session.user.id,
+          title: updatedCampaign.title,
+          data: updatedCampaign,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+        setSyncStatus('saved');
+      } catch (error) {
+        setSyncStatus('error');
+        setSyncError(error instanceof Error ? error.message : t.syncUnexpectedError);
+      }
     }
   }
 
@@ -195,7 +219,11 @@ export default function App() {
       return next;
     });
     if (supabase && session?.user) {
-      await supabase.from('campaigns').delete().eq('id', id);
+      const { error } = await supabase.from('campaigns').delete().eq('id', id);
+      if (error) {
+        setSyncStatus('error');
+        setSyncError(error.message);
+      }
     }
   }
 
@@ -644,9 +672,14 @@ export default function App() {
           <span>AI StoryGame</span>
         </button>
         {session && (
-          <span className={'hidden sm:inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ' + theme.badge}>
+          <span
+            title={syncError || undefined}
+            className={(syncStatus === 'error'
+              ? 'inline-flex text-rose-300 border-rose-500/30 bg-rose-500/10'
+              : 'hidden sm:inline-flex ' + theme.badge) + ' items-center gap-1 text-xs px-2 py-0.5 rounded-full border'}
+          >
             <Cloud className="w-3 h-3" />
-            {syncStatus === 'syncing' ? t.syncing : t.cloud}
+            {syncStatus === 'syncing' ? t.syncing : syncStatus === 'error' ? t.syncErrorLabel : t.cloud}
           </span>
         )}
       </div>
@@ -705,6 +738,11 @@ export default function App() {
     return (
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <Header />
+        {session && syncError && (
+          <div role="alert" className="mx-4 mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            {t.syncErrorDetail}: {syncError}
+          </div>
+        )}
         <main className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
           <input
             ref={templateFileInputRef}
@@ -798,6 +836,11 @@ export default function App() {
     return (
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <Header />
+        {session && syncError && (
+          <div role="alert" className="mx-auto mt-3 w-full max-w-3xl rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            {t.syncErrorDetail}: {syncError}
+          </div>
+        )}
         <form onSubmit={handleCreateCustomStory} className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold">{t.creatorTitle}</h2>
@@ -1235,6 +1278,11 @@ export default function App() {
   return (
     <div className={'h-screen flex flex-col ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
       <Header />
+      {session && syncError && (
+        <div role="alert" className="mx-4 mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+          {t.syncErrorDetail}: {syncError}
+        </div>
+      )}
 
       <div className="flex-1 flex overflow-hidden relative">
         <div className="flex-1 flex flex-col min-w-0">
