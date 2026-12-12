@@ -24,6 +24,62 @@ function readImageCredentials(userId) {
   };
 }
 
+function renderNarration(text) {
+  const paragraphs = String(text || '').trim().split(/\n\s*\n/).filter(Boolean);
+  const dialoguePattern = /(«[^»]+»|“[^”]+”|"[^"]+")/g;
+  const isDialogue = /^(?:«[^»]+»|“[^”]+”|"[^"]+")$/;
+
+  return paragraphs.map((paragraph, paragraphIndex) => (
+    <p className="story-message__paragraph" key={paragraphIndex}>
+      {paragraph.split(dialoguePattern).map((part, partIndex) => (
+        isDialogue.test(part)
+          ? <span className="story-message__dialogue" key={partIndex}>{part}</span>
+          : part
+      ))}
+    </p>
+  ));
+}
+
+function preloadNarrationAudio(audio, src, lang) {
+  return new Promise((resolve, reject) => {
+    let timeoutId;
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      audio.removeEventListener('canplaythrough', handleReady);
+      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('abort', handleAbort);
+    };
+    const handleReady = () => {
+      cleanup();
+      resolve();
+    };
+    const handleError = () => {
+      cleanup();
+      reject(new Error(lang === 'en' ? 'Audio could not be prepared' : 'Не удалось подготовить аудио'));
+    };
+    const handleAbort = () => {
+      cleanup();
+      reject(new Error(lang === 'en' ? 'Audio preparation was interrupted' : 'Подготовка аудио прервана'));
+    };
+
+    if (audio.readyState >= 4) {
+      resolve();
+      return;
+    }
+
+    audio.addEventListener('canplaythrough', handleReady);
+    audio.addEventListener('error', handleError);
+    audio.addEventListener('abort', handleAbort);
+    timeoutId = setTimeout(() => {
+      cleanup();
+      reject(new Error(lang === 'en' ? 'Audio preparation timed out' : 'Подготовка аудио заняла слишком много времени'));
+    }, 20000);
+    audio.src = src;
+    audio.load();
+    if (audio.readyState >= 4) handleReady();
+  });
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('ui_lang') || 'ru');
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
@@ -60,6 +116,7 @@ export default function App() {
 
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
+  const [ttsLoadingId, setTtsLoadingId] = useState(null);
   const [selectedTtsVoice, setSelectedTtsVoice] = useState(() => {
     const savedVoice = localStorage.getItem('gemini_tts_voice');
     return GEMINI_TTS_VOICES.some((voice) => voice.id === savedVoice) ? savedVoice : 'Sulafat';
@@ -335,6 +392,7 @@ export default function App() {
 
     speechAudioRef.current?.pause();
     speechAudioRef.current = null;
+    setTtsLoadingId(null);
     const detail = error instanceof Error ? error.message : '';
     setTtsError(`${t.ttsFallbackNotice}${detail ? ` ${detail}` : ''}`);
 
@@ -365,6 +423,7 @@ export default function App() {
       speechAudioRef.current?.pause();
       speechAudioRef.current = null;
       window.speechSynthesis?.cancel();
+      setTtsLoadingId(null);
       setSpeakingId(null);
       return;
     }
@@ -376,6 +435,7 @@ export default function App() {
     window.speechSynthesis?.cancel();
     setTtsError('');
     setSpeakingId(msgId);
+    setTtsLoadingId(msgId);
 
     const cacheKey = `${lang}:${selectedTtsVoice}:${text}`;
     let playbackAudio = null;
@@ -392,7 +452,8 @@ export default function App() {
       }
       if (requestId !== speechRequestRef.current) return;
 
-      playbackAudio = new Audio(audioUrl);
+      playbackAudio = new Audio();
+      playbackAudio.preload = 'auto';
       speechAudioRef.current = playbackAudio;
       playbackAudio.onended = () => {
         if (requestId === speechRequestRef.current) {
@@ -407,6 +468,9 @@ export default function App() {
         new Error(lang === 'en' ? 'Audio playback failed' : 'Не удалось воспроизвести аудио'),
         playbackAudio
       );
+      await preloadNarrationAudio(playbackAudio, audioUrl, lang);
+      if (requestId !== speechRequestRef.current) return;
+      setTtsLoadingId(null);
       await playbackAudio.play();
     } catch (error) {
       fallbackToSystemVoice(requestId, msgId, text, error, playbackAudio);
@@ -1558,7 +1622,7 @@ export default function App() {
                   )}
 
                   <div className="story-message__text whitespace-pre-line text-sm sm:text-base leading-relaxed">
-                    {msg.text}
+                    {msg.role === 'ai' ? renderNarration(msg.text) : msg.text}
                   </div>
 
                   {msg.role === 'ai' && (
@@ -1566,10 +1630,17 @@ export default function App() {
                       <button
                         onClick={() => toggleSpeak(msg.id, msg.text)}
                         aria-pressed={speakingId === msg.id}
+                        aria-busy={ttsLoadingId === msg.id}
                         className={'story-message__tool inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border cursor-pointer ' + theme.card}
                       >
-                        {speakingId === msg.id ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5" />}
-                        {speakingId === msg.id ? t.stopBtn : t.speakBtn}
+                        {ttsLoadingId === msg.id
+                          ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          : speakingId === msg.id
+                            ? <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                            : <Volume2 className="w-3.5 h-3.5" />}
+                        {ttsLoadingId === msg.id
+                          ? t.ttsGenerating
+                          : speakingId === msg.id ? t.stopBtn : t.speakBtn}
                       </button>
 
                       <button

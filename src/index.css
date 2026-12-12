@@ -538,9 +538,34 @@
 }
 
 .story-message__text {
+  display: grid;
+  gap: 0.85rem;
   overflow-wrap: anywhere;
   line-height: 1.78;
   text-wrap: pretty;
+}
+
+.story-message__paragraph {
+  margin: 0;
+}
+
+.story-message--narrator .story-message__paragraph:first-child::first-letter {
+  float: left;
+  margin: 0.08em 0.13em 0 0;
+  color: #a5b4fc;
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 0.82;
+}
+
+.story-message__dialogue {
+  padding: 0 0.16em;
+  border-radius: 0.25em;
+  background: rgba(129, 140, 248, 0.1);
+  font-style: italic;
+  font-weight: 500;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .story-message__art {
@@ -690,6 +715,132 @@
 .hud-theme--parchment .story-message__avatar--player {
   color: #6b4c2b;
   background: rgba(165, 121, 63, 0.13);
+}
+
+.hud-theme--aether .story-message--narrator {
+  border-left: 3px solid rgba(129, 140, 248, 0.52);
+  background-image:
+    linear-gradient(115deg, rgba(99, 102, 241, 0.09), transparent 48%),
+    repeating-linear-gradient(90deg, transparent 0 42px, rgba(129, 140, 248, 0.018) 43px 44px);
+}
+
+.hud-theme--aether .story-message__dialogue {
+  color: #c7d2fe;
+}
+
+.hud-theme--grimoire .story-message__header {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px double rgba(180, 125, 59, 0.35);
+}
+
+.hud-theme--grimoire .story-message--narrator .story-message__paragraph:first-child::first-letter,
+.hud-theme--parchment .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  color: #a8793e;
+}
+
+.hud-theme--grimoire .story-message__dialogue,
+.hud-theme--parchment .story-message__dialogue {
+  color: #805127;
+  background: rgba(165, 121, 63, 0.1);
+  text-decoration: underline;
+  text-decoration-color: rgba(128, 81, 39, 0.35);
+  text-underline-offset: 0.2em;
+}
+
+.hud-theme--terminal .story-message--narrator {
+  background-image: repeating-linear-gradient(0deg, rgba(16, 185, 129, 0.025) 0 1px, transparent 1px 4px);
+}
+
+.hud-theme--terminal .story-message__text {
+  font-size: 0.9em;
+  letter-spacing: 0.015em;
+  line-height: 1.9;
+}
+
+.hud-theme--terminal .story-message--narrator .story-message__paragraph::before {
+  content: '> ';
+  color: #34d399;
+}
+
+.hud-theme--terminal .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  float: none;
+  margin: 0;
+  color: currentColor;
+  font-size: inherit;
+}
+
+.hud-theme--terminal .story-message__dialogue {
+  color: #6ee7b7;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: rgba(52, 211, 153, 0.55);
+  text-underline-offset: 0.18em;
+}
+
+.hud-theme--bloodmoon .story-message--narrator {
+  background-image:
+    linear-gradient(115deg, rgba(225, 29, 72, 0.13), transparent 58%),
+    radial-gradient(circle at 100% 0, rgba(136, 19, 55, 0.2), transparent 30%);
+}
+
+.hud-theme--bloodmoon .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  color: #fb7185;
+}
+
+.hud-theme--bloodmoon .story-message__dialogue {
+  color: #fecdd3;
+  background: rgba(190, 18, 60, 0.18);
+}
+
+.hud-theme--ocean .story-message--narrator {
+  background-image:
+    radial-gradient(ellipse at 0 50%, rgba(8, 145, 178, 0.14), transparent 64%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.025), transparent 52%);
+}
+
+.hud-theme--ocean .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  color: #67e8f9;
+}
+
+.hud-theme--ocean .story-message__dialogue {
+  color: #a5f3fc;
+  background: rgba(8, 145, 178, 0.16);
+}
+
+.hud-theme--forest .story-message--narrator {
+  background-image:
+    radial-gradient(ellipse at 0 0, rgba(34, 197, 94, 0.12), transparent 36%),
+    radial-gradient(ellipse at 100% 100%, rgba(101, 163, 13, 0.1), transparent 42%);
+}
+
+.hud-theme--forest .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  color: #86efac;
+}
+
+.hud-theme--forest .story-message__dialogue {
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.hud-theme--amethyst .story-message--narrator {
+  background-image:
+    linear-gradient(135deg, rgba(139, 92, 246, 0.13), transparent 45%),
+    radial-gradient(ellipse at 100% 100%, rgba(217, 70, 239, 0.08), transparent 38%);
+}
+
+.hud-theme--amethyst .story-message--narrator .story-message__paragraph:first-child::first-letter {
+  color: #d8b4fe;
+}
+
+.hud-theme--amethyst .story-message__dialogue {
+  color: #e9d5ff;
+  background: rgba(139, 92, 246, 0.15);
+  text-shadow: 0 0 12px rgba(192, 132, 252, 0.25);
+}
+
+.hud-theme--parchment .story-message__paragraph + .story-message__paragraph {
+  padding-top: 0.25rem;
+  border-top: 1px solid rgba(112, 82, 45, 0.12);
 }
 
 @keyframes story-message-enter {
