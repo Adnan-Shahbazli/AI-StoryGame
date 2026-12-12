@@ -1524,33 +1524,49 @@ export default function App() {
       <div className="flex-1 flex overflow-hidden relative">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="hud-story-log flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-            <div className="max-w-3xl mx-auto space-y-4">
+            <div className="max-w-3xl mx-auto space-y-5">
               {activeCampaign.messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={'story-message rounded-2xl p-4 border ' + (
+                  className={'story-message rounded-2xl p-4 sm:p-5 border ' + (
                     msg.role === 'user'
-                      ? 'story-message--player ' + theme.accentBorder + ' bg-indigo-500/10 ml-6 sm:ml-14'
-                      : 'story-message--narrator ' + theme.card + ' mr-2 sm:mr-8'
+                      ? 'story-message--player ' + theme.accentBorder + ' ml-auto w-fit max-w-[94%] sm:max-w-[84%]'
+                      : 'story-message--narrator ' + theme.card + ' mr-auto w-full max-w-[98%]'
                   )}
                 >
+                  <div className="story-message__header">
+                    <span className={'story-message__avatar ' + (
+                      msg.role === 'user'
+                        ? 'story-message__avatar--player'
+                        : 'story-message__avatar--gm'
+                    )}>
+                      {msg.role === 'user'
+                        ? <Shield className="w-4 h-4" />
+                        : <Sparkles className="w-4 h-4" />}
+                    </span>
+                    <span className="story-message__name">
+                      {msg.role === 'user' ? t.playerTurnLabel : t.gameMasterLabel}
+                    </span>
+                  </div>
+
                   {msg.imageUrl && (
                     <img
                       src={msg.imageUrl}
                       alt="Scene"
-                      className="w-full max-h-72 object-cover rounded-xl mb-3 border border-white/10"
+                      className="story-message__art w-full max-h-72 object-cover rounded-xl mb-3 border border-white/10"
                     />
                   )}
 
-                  <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed">
+                  <div className="story-message__text whitespace-pre-line text-sm sm:text-base leading-relaxed">
                     {msg.text}
                   </div>
 
                   {msg.role === 'ai' && (
-                    <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-white/10">
+                    <div className="story-message__toolbar">
                       <button
                         onClick={() => toggleSpeak(msg.id, msg.text)}
-                        className={'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer ' + theme.card}
+                        aria-pressed={speakingId === msg.id}
+                        className={'story-message__tool inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border cursor-pointer ' + theme.card}
                       >
                         {speakingId === msg.id ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5" />}
                         {speakingId === msg.id ? t.stopBtn : t.speakBtn}
@@ -1560,7 +1576,7 @@ export default function App() {
                         disabled={generatingImgId === msg.id}
                         title={!cloudflareAccountId || !cloudflareApiToken ? t.imageCredentialsRequired : undefined}
                         onClick={() => handleManualImage(msg)}
-                        className={'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer ' + theme.card}
+                        className={'story-message__tool inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border cursor-pointer ' + theme.card}
                       >
                         <ImageIcon className="w-3.5 h-3.5" />
                         {generatingImgId === msg.id ? t.drawingBtn : msg.imageUrl ? t.redrawBtn : t.drawBtn}
@@ -1571,8 +1587,10 @@ export default function App() {
               ))}
 
               {isGenerating && (
-                <div className={'rounded-2xl p-4 border text-sm animate-pulse ' + theme.card + ' ' + theme.muted}>
-                  {t.thinkingText}
+                <div className={'story-thinking rounded-2xl p-4 border text-sm ' + theme.card + ' ' + theme.muted}>
+                  <span className="story-thinking__icon"><Sparkles className="w-4 h-4" /></span>
+                  <span>{t.thinkingText}</span>
+                  <span className="story-thinking__dots" aria-hidden="true"><i /><i /><i /></span>
                 </div>
               )}
               <div ref={chatEndRef} />
@@ -1582,17 +1600,23 @@ export default function App() {
           <div className={'hud-composer border-t p-3 sm:p-4 ' + theme.panel}>
             <div className="max-w-3xl mx-auto space-y-2.5">
               {!isGenerating && lastAiMsg?.choices?.length > 0 && (
-                <div className="hud-choices grid gap-1.5">
-                  {lastAiMsg.choices.map((choice, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handlePlayerTurn(choice)}
-                      className={'text-left text-xs sm:text-sm px-3.5 py-2 rounded-xl border transition flex items-start gap-2 cursor-pointer ' + theme.card}
-                    >
-                      <span className="font-bold text-indigo-400">{idx + 1}.</span>
-                      <span>{choice}</span>
-                    </button>
-                  ))}
+                <div className="hud-choices">
+                  <div className="hud-choices__title">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t.suggestedActionsLabel}</span>
+                  </div>
+                  <div className="grid gap-2">
+                    {lastAiMsg.choices.map((choice, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handlePlayerTurn(choice)}
+                        className={'hud-choice-button text-left text-xs sm:text-sm px-3.5 py-2 rounded-xl border cursor-pointer ' + theme.card}
+                      >
+                        <span className="hud-choice-number font-bold text-indigo-400">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="hud-choice-text">{choice}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
