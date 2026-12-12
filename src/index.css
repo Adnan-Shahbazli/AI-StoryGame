@@ -541,31 +541,199 @@
   display: grid;
   gap: 0.85rem;
   overflow-wrap: anywhere;
-  line-height: 1.78;
+  line-height: 1.82;
   text-wrap: pretty;
 }
 
 .story-message__paragraph {
+  position: relative;
   margin: 0;
 }
 
-.story-message--narrator .story-message__paragraph:first-child::first-letter {
-  float: left;
-  margin: 0.08em 0.13em 0 0;
-  color: #a5b4fc;
-  font-size: 2.6em;
-  font-weight: 700;
-  line-height: 0.82;
+.story-message--narrator {
+  isolation: isolate;
+  border-top-color: var(--narration-accent, rgba(165, 180, 252, 0.55));
+}
+
+.story-message--narrator .story-message__header {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--narration-accent, rgba(165, 180, 252, 0.35));
+}
+
+.story-message--narrator .story-message__text {
+  padding-left: 0.15rem;
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  font-size: 1.025rem;
+  line-height: 1.9;
+}
+
+.story-message--narrator::before {
+  position: absolute;
+  top: 3.7rem;
+  bottom: 1rem;
+  left: 0.45rem;
+  width: 2px;
+  background: linear-gradient(180deg, var(--narration-accent, rgba(165, 180, 252, 0.55)), transparent);
+  content: "";
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.story-message--narrator::after {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: 3rem;
+  height: 3rem;
+  border-top: 1px solid var(--narration-accent, rgba(165, 180, 252, 0.55));
+  border-right: 1px solid var(--narration-accent, rgba(165, 180, 252, 0.55));
+  background-image:
+    radial-gradient(var(--narration-accent, rgba(165, 180, 252, 0.55)) 1px, transparent 1.5px),
+    radial-gradient(ellipse at center, transparent 56%, var(--narration-accent, rgba(165, 180, 252, 0.55)) 58%, transparent 61%);
+  background-position: center;
+  background-size: 100% 100%;
+  content: "";
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.story-message--narrator .story-message__paragraph + .story-message__paragraph {
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .story-message__dialogue {
   padding: 0 0.16em;
   border-radius: 0.25em;
-  background: rgba(129, 140, 248, 0.1);
+  background: rgba(129, 140, 248, 0.08);
   font-style: italic;
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--narration-accent, rgba(165, 180, 252, 0.55));
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+.hud-theme--aether .story-message--narrator {
+  --narration-accent: rgba(165, 180, 252, 0.7);
+}
+
+.hud-theme--aether .story-message--narrator::after {
+  border: 1px solid var(--narration-accent);
+  border-radius: 50%;
+}
+
+.hud-theme--aether .story-message--narrator .story-message__text {
+  background-image:
+    linear-gradient(rgba(165, 180, 252, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 180, 252, 0.025) 1px, transparent 1px);
+  background-size: 100% 2.7rem, 2.7rem 100%;
+}
+
+.hud-theme--grimoire .story-message--narrator {
+  --narration-accent: rgba(210, 170, 110, 0.7);
+}
+
+.hud-theme--grimoire .story-message--narrator .story-message__header {
+  border-bottom-style: double;
+}
+
+.hud-theme--grimoire .story-message__paragraph {
+  text-indent: 1.1em;
+}
+
+.hud-theme--terminal .story-message--narrator {
+  --narration-accent: rgba(52, 211, 153, 0.7);
+}
+
+.hud-theme--terminal .story-message--narrator .story-message__text {
+  font-family: 'Consolas', 'Courier New', monospace;
+}
+
+.hud-theme--terminal .story-message__paragraph {
+  padding-left: 1rem;
+  border-left: 1px dashed rgba(52, 211, 153, 0.28);
+}
+
+.hud-theme--terminal .story-message__paragraph::before {
+  position: absolute;
+  left: 0.2rem;
+  color: rgba(52, 211, 153, 0.8);
+  content: ">";
+}
+
+.hud-theme--terminal .story-message__paragraph + .story-message__paragraph {
+  padding-top: 0.8rem;
+}
+
+.hud-theme--bloodmoon .story-message--narrator {
+  --narration-accent: rgba(251, 113, 133, 0.72);
+}
+
+.hud-theme--bloodmoon .story-message__dialogue {
+  padding: 0.08em 0.35em;
+  border-left: 2px solid rgba(251, 113, 133, 0.65);
+  background: rgba(159, 18, 57, 0.12);
+  text-decoration: none;
+}
+
+.hud-theme--ocean .story-message--narrator {
+  --narration-accent: rgba(103, 232, 249, 0.72);
+}
+
+.hud-theme--ocean .story-message--narrator::after {
+  border-radius: 0 0.8rem 0 0;
+  transform: skewY(-12deg);
+}
+
+.hud-theme--ocean .story-message__paragraph + .story-message__paragraph {
+  border-top-style: dotted;
+  border-top-color: rgba(103, 232, 249, 0.2);
+}
+
+.hud-theme--forest .story-message--narrator {
+  --narration-accent: rgba(134, 239, 172, 0.72);
+}
+
+.hud-theme--forest .story-message__paragraph {
+  padding-left: 0.9rem;
+  border-left: 1px solid rgba(134, 239, 172, 0.22);
+}
+
+.hud-theme--forest .story-message__paragraph + .story-message__paragraph {
+  padding-top: 0.8rem;
+}
+
+.hud-theme--amethyst .story-message--narrator {
+  --narration-accent: rgba(196, 181, 253, 0.75);
+  outline: 1px solid rgba(196, 181, 253, 0.14);
+  outline-offset: -6px;
+}
+
+.hud-theme--amethyst .story-message__dialogue {
+  padding: 0 0.3em 0.12em;
+  border-bottom: 1px dotted rgba(196, 181, 253, 0.55);
+  background: rgba(139, 92, 246, 0.1);
+  text-decoration: none;
+}
+
+.hud-theme--parchment .story-message--narrator {
+  --narration-accent: rgba(112, 82, 45, 0.7);
+}
+
+.hud-theme--parchment .story-message__paragraph {
+  text-indent: 1.15em;
+}
+
+.hud-theme--parchment .story-message__paragraph + .story-message__paragraph {
+  border-top-color: rgba(112, 82, 45, 0.18);
+}
+
+.hud-theme--parchment .story-message__dialogue {
+  background: rgba(165, 121, 63, 0.12);
+  text-decoration-color: rgba(112, 82, 45, 0.6);
 }
 
 .story-message__art {
