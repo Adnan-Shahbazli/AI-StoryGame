@@ -464,9 +464,6 @@ export default function App() {
           </div>
 
           <div className="space-y-3">
-            {!supabase && (
-              <p className="text-sm text-amber-300">{t.supabaseConfigMissing}</p>
-            )}
             <input
               type="email"
               placeholder={t.emailPlaceholder}
