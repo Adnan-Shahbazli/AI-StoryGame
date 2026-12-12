@@ -2,6 +2,7 @@
   aether: {
     id: 'aether',
     name: 'Aether Dark (RPG)',
+    hudClass: 'hud-theme--aether',
     bg: 'bg-slate-950',
     panel: 'bg-slate-900/90 border-slate-800',
     card: 'bg-slate-900 border-slate-800',
@@ -14,6 +15,7 @@
   grimoire: {
     id: 'grimoire',
     name: 'Grimoire (Fantasy)',
+    hudClass: 'hud-theme--grimoire',
     bg: 'bg-[#17120e]',
     panel: 'bg-[#211a14]/95 border-[#3b2f24]',
     card: 'bg-[#261e17] border-[#3d3024]',
@@ -26,6 +28,7 @@
   terminal: {
     id: 'terminal',
     name: 'Terminal (CRT)',
+    hudClass: 'hud-theme--terminal',
     bg: 'bg-black',
     panel: 'bg-zinc-950 border-emerald-900/60',
     card: 'bg-zinc-950 border-emerald-800/50',
@@ -38,6 +41,7 @@
   bloodmoon: {
     id: 'bloodmoon',
     name: 'Blood Moon',
+    hudClass: 'hud-theme--bloodmoon',
     bg: 'bg-[#100b10]',
     panel: 'bg-[#1a1119]/95 border-[#3b1d32]',
     card: 'bg-[#1b1119] border-[#492337]',
@@ -50,6 +54,7 @@
   deepOcean: {
     id: 'deepOcean',
     name: 'Deep Ocean',
+    hudClass: 'hud-theme--ocean',
     bg: 'bg-[#07121f]',
     panel: 'bg-[#0b1c2d]/95 border-[#12364c]',
     card: 'bg-[#0c1e30] border-[#17415a]',
@@ -62,6 +67,7 @@
   forest: {
     id: 'forest',
     name: 'Enchanted Forest',
+    hudClass: 'hud-theme--forest',
     bg: 'bg-[#08140f]',
     panel: 'bg-[#102119]/95 border-[#1e422f]',
     card: 'bg-[#12241b] border-[#245139]',
@@ -74,6 +80,7 @@
   amethyst: {
     id: 'amethyst',
     name: 'Royal Amethyst',
+    hudClass: 'hud-theme--amethyst',
     bg: 'bg-[#100b1b]',
     panel: 'bg-[#1a122c]/95 border-[#33204e]',
     card: 'bg-[#1e1532] border-[#3d2860]',

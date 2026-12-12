@@ -20,3 +20,295 @@
   background: rgba(148, 163, 184, 0.3);
   border-radius: 9999px;
 }
+
+.hud-theme--aether {
+  background-image:
+    radial-gradient(ellipse at 50% -15%, rgba(99, 102, 241, 0.2), transparent 55%),
+    linear-gradient(rgba(99, 102, 241, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.025) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+}
+
+.hud-theme--aether .story-message--narrator,
+.hud-theme--aether .hero-status-panel {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.05), 0 12px 35px rgba(49, 46, 129, 0.14);
+}
+
+.hud-theme--grimoire {
+  background-image:
+    radial-gradient(ellipse at 50% 0, rgba(180, 125, 59, 0.12), transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(210, 170, 110, 0.025) 40px);
+}
+
+.hud-theme--grimoire h1,
+.hud-theme--grimoire h2,
+.hud-theme--grimoire h3,
+.hud-theme--grimoire .story-message {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.hud-theme--grimoire .creator-panel,
+.hud-theme--grimoire .story-message--narrator,
+.hud-theme--grimoire .hero-status-panel {
+  border-style: double;
+  border-width: 3px;
+  box-shadow: inset 0 0 28px rgba(180, 125, 59, 0.06), 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.hud-theme--grimoire .story-message--narrator {
+  background-image: linear-gradient(135deg, rgba(180, 125, 59, 0.09), transparent 55%);
+}
+
+.hud-theme--grimoire .hud-sidebar {
+  order: -1;
+  border-left: 0;
+  border-right: 3px double rgba(181, 133, 77, 0.28);
+}
+
+.hud-theme--grimoire .hud-drawer {
+  justify-content: flex-start;
+}
+
+.hud-theme--grimoire .story-message--player {
+  background-color: rgba(180, 125, 59, 0.1);
+}
+
+.hud-theme--terminal {
+  font-family: 'Consolas', 'Courier New', monospace;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, rgba(16, 185, 129, 0.08), transparent 75%);
+}
+
+.hud-theme--terminal .app-header,
+.hud-theme--terminal .hud-sidebar,
+.hud-theme--terminal .hud-composer {
+  border-style: dashed;
+  box-shadow: inset 0 0 24px rgba(16, 185, 129, 0.045);
+}
+
+.hud-theme--terminal .story-message,
+.hud-theme--terminal .story-list-card,
+.hud-theme--terminal .creator-panel,
+.hud-theme--terminal button,
+.hud-theme--terminal input,
+.hud-theme--terminal textarea,
+.hud-theme--terminal select {
+  border-radius: 3px !important;
+}
+
+.hud-theme--terminal .story-message--narrator {
+  border-left: 3px solid rgba(16, 185, 129, 0.65);
+}
+
+.hud-theme--terminal .hud-sidebar {
+  order: -1;
+  border-left: 0;
+  border-right: 1px dashed rgba(16, 185, 129, 0.38);
+}
+
+.hud-theme--terminal .hud-drawer {
+  justify-content: flex-start;
+}
+
+.hud-theme--terminal .story-message--player {
+  background-color: rgba(16, 185, 129, 0.1);
+}
+
+.hud-theme--terminal .hud-resource-track {
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 0;
+  padding: 1px;
+}
+
+.hud-theme--terminal .hud-resource-fill {
+  border-radius: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.hud-theme--bloodmoon {
+  background-image:
+    radial-gradient(ellipse at 85% 0, rgba(225, 29, 72, 0.17), transparent 42%),
+    radial-gradient(ellipse at 5% 90%, rgba(127, 29, 29, 0.14), transparent 40%);
+}
+
+.hud-theme--bloodmoon .app-header,
+.hud-theme--bloodmoon .hud-sidebar {
+  border-color: rgba(244, 63, 94, 0.28);
+  box-shadow: 0 8px 30px rgba(127, 29, 29, 0.12);
+}
+
+.hud-theme--bloodmoon .story-message,
+.hud-theme--bloodmoon .hero-status-panel {
+  border-radius: 2px 18px 2px 18px !important;
+}
+
+.hud-theme--bloodmoon .story-message--narrator {
+  background-image: linear-gradient(110deg, rgba(159, 18, 57, 0.14), transparent 60%);
+  box-shadow: inset 3px 0 rgba(244, 63, 94, 0.55);
+}
+
+.hud-theme--bloodmoon .story-message {
+  clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+.hud-theme--bloodmoon .story-message--player {
+  background-color: rgba(225, 29, 72, 0.12);
+}
+
+.hud-theme--bloodmoon .hud-sidebar {
+  border-left: 3px double rgba(244, 63, 94, 0.35);
+}
+
+.hud-theme--bloodmoon .hud-resource-track {
+  height: 0.55rem;
+  border-radius: 2px;
+  transform: skewX(-12deg);
+}
+
+.hud-theme--bloodmoon .hud-resource-fill {
+  border-radius: 1px;
+}
+
+.hud-theme--ocean {
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(8, 145, 178, 0.2), transparent 56%),
+    radial-gradient(ellipse at 100% 100%, rgba(14, 116, 144, 0.12), transparent 48%);
+}
+
+.hud-theme--ocean .app-header,
+.hud-theme--ocean .hud-sidebar,
+.hud-theme--ocean .hud-composer {
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px rgba(207, 250, 254, 0.07);
+}
+
+.hud-theme--ocean .story-message,
+.hud-theme--ocean .hero-status-panel {
+  border-radius: 22px 22px 8px 22px !important;
+  box-shadow: 0 10px 35px rgba(8, 145, 178, 0.1);
+}
+
+.hud-theme--ocean .story-message--player {
+  background-color: rgba(8, 145, 178, 0.12);
+}
+
+.hud-theme--ocean .hud-sidebar {
+  border-color: rgba(103, 232, 249, 0.16);
+}
+
+.hud-theme--ocean .hud-resource-track {
+  height: 0.65rem;
+  border: 1px solid rgba(103, 232, 249, 0.16);
+  padding: 1px;
+}
+
+.hud-theme--ocean .hud-resource-fill {
+  border-radius: 9999px;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.hud-theme--forest {
+  background-image:
+    radial-gradient(ellipse at 0 0, rgba(34, 197, 94, 0.13), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(101, 163, 13, 0.09), transparent 43%);
+}
+
+.hud-theme--forest .story-list-card,
+.hud-theme--forest .creator-panel,
+.hud-theme--forest .hero-status-panel,
+.hud-theme--forest .story-message {
+  border-radius: 20px 20px 20px 5px !important;
+  box-shadow: inset 0 1px rgba(220, 252, 231, 0.045), 0 10px 28px rgba(5, 46, 22, 0.18);
+}
+
+.hud-theme--forest .story-message--narrator {
+  background-image: linear-gradient(125deg, rgba(34, 197, 94, 0.09), transparent 58%);
+}
+
+.hud-theme--forest .story-message--player {
+  background-color: rgba(34, 197, 94, 0.1);
+}
+
+.hud-theme--forest .hud-sidebar {
+  margin: 0.65rem;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.35rem;
+}
+
+.hud-theme--forest .hud-resource-track {
+  height: 0.7rem;
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+.hud-theme--forest .hud-resource-fill {
+  border-radius: inherit;
+}
+
+.hud-theme--amethyst {
+  background-image:
+    radial-gradient(ellipse at 50% 0, rgba(139, 92, 246, 0.19), transparent 48%),
+    radial-gradient(ellipse at 100% 100%, rgba(217, 70, 239, 0.08), transparent 40%);
+}
+
+.hud-theme--amethyst .story-message--narrator,
+.hud-theme--amethyst .hero-status-panel,
+.hud-theme--amethyst .creator-panel {
+  outline: 1px solid rgba(196, 181, 253, 0.12);
+  outline-offset: -5px;
+  box-shadow: 0 0 26px rgba(124, 58, 237, 0.12);
+}
+
+.hud-theme--amethyst .hud-sidebar {
+  box-shadow: inset 1px 0 rgba(196, 181, 253, 0.13), -10px 0 30px rgba(76, 29, 149, 0.08);
+}
+
+.hud-theme--amethyst .hud-sidebar {
+  order: -1;
+  border-left: 0;
+  border-right: 1px solid rgba(196, 181, 253, 0.2);
+}
+
+.hud-theme--amethyst .hud-drawer {
+  justify-content: flex-start;
+}
+
+.hud-theme--amethyst .story-message--player {
+  background-color: rgba(139, 92, 246, 0.12);
+}
+
+.hud-theme--amethyst .hud-resource-track {
+  border: 1px solid rgba(196, 181, 253, 0.18);
+  padding: 1px;
+}
+
+.hud-theme--amethyst .hud-resource-fill {
+  box-shadow: 0 0 10px currentColor;
+}
+
+.hud-theme--aether button,
+.hud-theme--bloodmoon button,
+.hud-theme--ocean button,
+.hud-theme--forest button,
+.hud-theme--amethyst button {
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.hud-theme--aether button:hover,
+.hud-theme--bloodmoon button:hover,
+.hud-theme--ocean button:hover,
+.hud-theme--forest button:hover,
+.hud-theme--amethyst button:hover {
+  filter: brightness(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-theme--aether button,
+  .hud-theme--bloodmoon button,
+  .hud-theme--ocean button,
+  .hud-theme--forest button,
+  .hud-theme--amethyst button {
+    transition: none;
+  }
+}

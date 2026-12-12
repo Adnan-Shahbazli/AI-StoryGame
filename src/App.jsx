@@ -515,7 +515,7 @@ export default function App() {
 
   if (!session && !offlineMode) {
     return (
-      <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text}>
+      <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <div className={'w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5 ' + theme.panel}>
           <div className="flex justify-end">
             <LangSwitch />
@@ -584,7 +584,7 @@ export default function App() {
 
   if (!apiKey) {
     return (
-      <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text}>
+      <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <div className={'w-full max-w-lg rounded-2xl border p-6 shadow-2xl space-y-5 ' + theme.panel}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -634,7 +634,7 @@ export default function App() {
   }
 
   const Header = () => (
-    <header className={'sticky top-0 z-30 border-b backdrop-blur-md px-4 py-2.5 flex items-center justify-between ' + theme.panel}>
+    <header className={'app-header sticky top-0 z-30 border-b backdrop-blur-md px-4 py-2.5 flex items-center justify-between ' + theme.panel}>
       <div className="flex items-center gap-3">
         <button
           onClick={() => setScreen('hub')}
@@ -703,7 +703,7 @@ export default function App() {
 
   if (screen === 'hub') {
     return (
-      <div className={'min-h-screen ' + theme.bg + ' ' + theme.text}>
+      <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <Header />
         <main className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
           <input
@@ -756,7 +756,7 @@ export default function App() {
               {campaigns.map((camp) => (
                 <div
                   key={camp.id}
-                  className={'rounded-2xl border p-5 flex flex-col justify-between gap-4 ' + theme.card}
+                  className={'story-list-card rounded-2xl border p-5 flex flex-col justify-between gap-4 ' + theme.card}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -796,7 +796,7 @@ export default function App() {
 
   if (screen === 'creator') {
     return (
-      <div className={'min-h-screen ' + theme.bg + ' ' + theme.text}>
+      <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <Header />
         <form onSubmit={handleCreateCustomStory} className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5">
           <div className="flex items-center justify-between">
@@ -820,7 +820,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className={'rounded-2xl border p-5 space-y-4 ' + theme.panel}>
+          <div className={'creator-panel rounded-2xl border p-5 space-y-4 ' + theme.panel}>
             <h3 className="font-semibold text-base">{t.sec1Title}</h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
@@ -872,7 +872,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className={'rounded-2xl border p-5 space-y-4 ' + theme.panel}>
+          <div className={'creator-panel rounded-2xl border p-5 space-y-4 ' + theme.panel}>
             <h3 className="font-semibold text-base">{t.sec2Title}</h3>
             <div className="grid sm:grid-cols-4 gap-3">
               <input
@@ -992,7 +992,7 @@ export default function App() {
       <div className="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
         {sideTab === 'stats' && (
           <>
-            <div className={'rounded-xl border p-3 space-y-2 ' + theme.card}>
+            <div className={'hero-status-panel rounded-xl border p-3 space-y-2 ' + theme.card}>
               <div className="flex justify-between items-center">
                 <span className="font-bold text-base">{activeCampaign.character.name}</span>
                 <span className={'text-xs px-2 py-0.5 rounded-full border ' + theme.badge}>
@@ -1007,9 +1007,9 @@ export default function App() {
                     <span>{t.hpLabel}</span>
                     <span>{activeCampaign.vitals.hp}/{activeCampaign.vitals.maxHp}</span>
                   </div>
-                  <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                  <div className="hud-resource-track w-full h-2 bg-black/40 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-rose-500 transition-all"
+                      className="hud-resource-fill hud-resource-fill--health h-full bg-rose-500 transition-all"
                       style={{ width: (activeCampaign.vitals.hp / activeCampaign.vitals.maxHp) * 100 + '%' }}
                     />
                   </div>
@@ -1019,9 +1019,9 @@ export default function App() {
                     <span>{t.staminaLabel}</span>
                     <span>{activeCampaign.vitals.stamina}/{activeCampaign.vitals.maxStamina}</span>
                   </div>
-                  <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                  <div className="hud-resource-track w-full h-2 bg-black/40 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 transition-all"
+                      className="hud-resource-fill hud-resource-fill--stamina h-full bg-emerald-500 transition-all"
                       style={{ width: (activeCampaign.vitals.stamina / activeCampaign.vitals.maxStamina) * 100 + '%' }}
                     />
                   </div>
@@ -1233,7 +1233,7 @@ export default function App() {
   );
 
   return (
-    <div className={'h-screen flex flex-col ' + theme.bg + ' ' + theme.text}>
+    <div className={'h-screen flex flex-col ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
       <Header />
 
       <div className="flex-1 flex overflow-hidden relative">
@@ -1243,10 +1243,10 @@ export default function App() {
               {activeCampaign.messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={'rounded-2xl p-4 border ' + (
+                  className={'story-message rounded-2xl p-4 border ' + (
                     msg.role === 'user'
-                      ? theme.accentBorder + ' bg-indigo-500/10 ml-6 sm:ml-14'
-                      : theme.card + ' mr-2 sm:mr-8'
+                      ? 'story-message--player ' + theme.accentBorder + ' bg-indigo-500/10 ml-6 sm:ml-14'
+                      : 'story-message--narrator ' + theme.card + ' mr-2 sm:mr-8'
                   )}
                 >
                   {msg.imageUrl && (
@@ -1293,10 +1293,10 @@ export default function App() {
             </div>
           </div>
 
-          <div className={'border-t p-3 sm:p-4 ' + theme.panel}>
+          <div className={'hud-composer border-t p-3 sm:p-4 ' + theme.panel}>
             <div className="max-w-3xl mx-auto space-y-2.5">
               {!isGenerating && lastAiMsg?.choices?.length > 0 && (
-                <div className="grid gap-1.5">
+                <div className="hud-choices grid gap-1.5">
                   {lastAiMsg.choices.map((choice, idx) => (
                     <button
                       key={idx}
@@ -1337,13 +1337,13 @@ export default function App() {
           </div>
         </div>
 
-        <aside className={'hidden lg:block w-88 border-l ' + theme.panel}>
+        <aside className={'hud-sidebar hidden lg:block w-88 border-l ' + theme.panel}>
           <SidePanelContent />
         </aside>
 
         {mobileDrawerOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex justify-end bg-black/60 backdrop-blur-xs">
-            <div className={'w-80 max-w-[88vw] h-full border-l flex flex-col ' + theme.panel}>
+          <div className="hud-drawer fixed inset-0 z-50 lg:hidden flex justify-end bg-black/60 backdrop-blur-xs">
+            <div className={'hud-sidebar w-80 max-w-[88vw] h-full border-l flex flex-col ' + theme.panel}>
               <div className="p-3 border-b border-white/10 flex justify-between items-center">
                 <span className="font-bold text-sm">{t.drawerTitle}</span>
                 <button onClick={() => setMobileDrawerOpen(false)} className="p-1">
