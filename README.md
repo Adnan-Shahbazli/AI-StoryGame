@@ -34,7 +34,7 @@
 | 🧠 **ИИ-Мастер (Gemini 2.5)** | Живое повествование, диалоги и реальные последствия действий без «сюжетной брони» |
 | 📊 **RPG-система** | Автоматическое и ручное управление HP, выносливостью, кошельком, 12 статами (0–10) и рюкзаком |
 | 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 12 ходов |
-| 🎨 **Арты сцен (Imagen 3)** | Авто-генерация в поворотные моменты + ручная отрисовка (Аниме, Полуреализм, Тёмное фэнтези, Пиксель-арт) |
+| 🎨 **Арты сцен (Cloudflare FLUX.1 Schnell)** | Генерация иллюстраций по описанию сцены; серверная интеграция через Vercel |
 | 🌐 **RU / EN и озвучка** | Мгновенное переключение языка интерфейса и генерации ИИ + встроенный TTS с выбором голоса |
 | ☁️ **Облако + Офлайн** | Синхронизация между устройствами через **Supabase** или локальная работа в `localStorage` |
 
@@ -52,6 +52,15 @@
    npm run dev
    ```
 3. При первом входе вставьте свой бесплатный ключ **Google Gemini API** (из Google AI Studio).
+
+### 🖼️ Бесплатная генерация изображений
+
+Иллюстрации создаются моделью **FLUX.1 Schnell** через Cloudflare Workers AI. Бесплатная квота ограничена 10 000 Neurons в день на аккаунт Cloudflare; после её исчерпания генерация возобновится после ежедневного сброса квоты. В Vercel откройте **Settings → Environment Variables** и добавьте:
+
+- `CLOUDFLARE_ACCOUNT_ID` — ID аккаунта Cloudflare, который можно найти в панели Cloudflare; это идентификатор, а не секретный токен.
+- `CLOUDFLARE_API_TOKEN` — секретный API-токен с разрешением аккаунта **Workers AI: Edit**. Не добавляйте к имени переменной префикс `VITE_`, не вставляйте этот токен в приложение и не отправляйте его в чат.
+
+Для генерации также должны быть настроены `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` в Vercel. После сохранения переменных пересоберите/переразверните приложение. Генерация доступна вошедшим в аккаунт пользователям.
 
 
 <details>
@@ -102,7 +111,7 @@ create policy "Users manage own campaigns" on public.campaigns for all using (au
 | 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 2.5 Flash with dynamic consequences and zero plot armor |
 | 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
 | 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
-| 🎨 **Scene Art (Imagen 3)** | Automatic art on pivotal moments + on-demand generation (Anime, Semi-Realistic, Dark Fantasy, Pixel Art) |
+| 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a protected Vercel API |
 | 🌐 **Bilingual & TTS** | Instant EN / RU switching for both UI and AI narration, paired with built-in Text-to-Speech |
 | ☁️ **Cloud + Offline** | Cross-device sync via **Supabase** with full offline fallback via `localStorage` |
 

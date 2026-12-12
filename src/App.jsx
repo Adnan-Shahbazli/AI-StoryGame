@@ -445,12 +445,12 @@ export default function App() {
       const aiMsgId = 'ai-' + Date.now();
       let generatedImageUrl = null;
 
-      if (aiData.shouldGenerateImage && aiData.imagePrompt) {
+      if (session?.access_token && aiData.shouldGenerateImage && aiData.imagePrompt) {
         try {
           generatedImageUrl = await generateSceneImage({
-            apiKey,
             scenePrompt: aiData.imagePrompt,
             artStyleId: workingCamp.artStyle,
+            lang,
           });
         } catch (imgErr) {
           console.warn('Auto image skipped:', imgErr.message);
@@ -514,9 +514,9 @@ export default function App() {
     setGeneratingImgId(msg.id);
     try {
       const url = await generateSceneImage({
-        apiKey,
         scenePrompt: msg.imagePrompt || msg.text.slice(0, 250),
         artStyleId: activeCampaign.artStyle,
+        lang,
       });
       const updated = {
         ...activeCampaign,
@@ -637,6 +637,7 @@ export default function App() {
           </div>
 
           <p className={'text-sm leading-relaxed ' + theme.muted}>{t.apiDesc}</p>
+          <p className={'text-xs leading-relaxed ' + theme.muted}>{t.imageSetupNote}</p>
 
           <input
             type="password"
@@ -1320,7 +1321,8 @@ export default function App() {
                       </button>
 
                       <button
-                        disabled={generatingImgId === msg.id}
+                        disabled={generatingImgId === msg.id || !session}
+                        title={!session ? t.imageLoginRequired : undefined}
                         onClick={() => handleManualImage(msg)}
                         className={'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border hover:opacity-80 cursor-pointer ' + theme.card}
                       >

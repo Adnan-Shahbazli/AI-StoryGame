@@ -185,38 +185,36 @@ ${transcript}`;
 }
 
 /**
- * Генерация иллюстрации сцены через Imagen 3 (Gemini API)
+ * Generate a scene illustration through the authenticated Vercel API route.
  */
-export async function generateSceneImage({ apiKey, scenePrompt, artStyleId, lang = 'ru' }) {
+export async function generateSceneImage({ scenePrompt, artStyleId, lang = 'ru' }) {
   const isEn = lang === 'en';
   const styleObj = ART_STYLES.find((s) => s.id === artStyleId) || ART_STYLES[0];
-  const fullPrompt = `${styleObj.prompt}. Scene: ${scenePrompt}. No speech bubbles, no text, no watermarks.`;
+  const sessionResult = supabase ? await supabase.auth.getSession() : null;
+  const accessToken = sessionResult?.data?.session?.access_token;
+  if (sessionResult?.error || !accessToken) {
+    throw new Error(isEn ? 'Sign in to generate scene images' : 'Войдите в аккаунт, чтобы генерировать изображения');
+  }
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        instances: [{ prompt: fullPrompt }],
-        parameters: { sampleCount: 1, aspectRatio: '16:9' },
-      }),
-    }
-  );
+  const fixedPrompt = `${styleObj.prompt}. Scene: `;
+  const ending = '. No speech bubbles, no text, no watermarks.';
+  const fullPrompt = `${fixedPrompt}${String(scenePrompt || '').slice(0, Math.max(0, 2048 - fixedPrompt.length - ending.length))}${ending}`;
+  const response = await fetch('/api/generate-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ prompt: fullPrompt, lang }),
+  });
+  const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(
-      err?.error?.message ||
-        (isEn ? 'Failed to generate scene image' : 'Не удалось сгенерировать изображение')
-    );
+    throw new Error(result?.error || (isEn ? 'Failed to generate scene image' : 'Не удалось сгенерировать изображение'));
+  }
+  if (!result?.image) {
+    throw new Error(isEn ? 'Image service returned no image' : 'Сервис не вернул изображение');
   }
 
-  const data = await response.json();
-  const base64 = data?.predictions?.[0]?.bytesBase64Encoded;
-  if (!base64) {
-    throw new Error(isEn ? 'Model returned no image' : 'Модель не вернула изображение');
-  }
-
-  return `data:image/png;base64,${base64}`;
+  return `data:image/jpeg;base64,${result.image}`;
 }
