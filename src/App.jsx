@@ -26,21 +26,66 @@ function readImageCredentials(userId) {
 
 function normalizeCampaign(campaign) {
   if (!campaign || typeof campaign !== 'object') return null;
+  const character = campaign.character && typeof campaign.character === 'object' ? campaign.character : {};
+  const vitals = campaign.vitals && typeof campaign.vitals === 'object' ? campaign.vitals : {};
   return {
     ...campaign,
-    character: campaign.character && typeof campaign.character === 'object' ? campaign.character : {},
-    vitals: campaign.vitals && typeof campaign.vitals === 'object' ? campaign.vitals : {},
+    title: typeof campaign.title === 'string' ? campaign.title : '',
+    character: {
+      ...character,
+      name: typeof character.name === 'string' ? character.name : '',
+      rank: typeof character.rank === 'string' ? character.rank : '',
+      race: typeof character.race === 'string' ? character.race : '',
+    },
+    vitals: {
+      ...vitals,
+      hp: Number.isFinite(Number(vitals.hp)) ? Number(vitals.hp) : 0,
+      maxHp: Number.isFinite(Number(vitals.maxHp)) && Number(vitals.maxHp) > 0 ? Number(vitals.maxHp) : 100,
+      stamina: Number.isFinite(Number(vitals.stamina)) ? Number(vitals.stamina) : 0,
+      maxStamina: Number.isFinite(Number(vitals.maxStamina)) && Number(vitals.maxStamina) > 0 ? Number(vitals.maxStamina) : 100,
+      hunger: typeof vitals.hunger === 'string' || typeof vitals.hunger === 'number' ? vitals.hunger : '',
+      gold: typeof vitals.gold === 'string' || typeof vitals.gold === 'number' ? vitals.gold : '0',
+    },
     stats: Array.isArray(campaign.stats)
-      ? campaign.stats.filter((item) => item && typeof item === 'object')
+      ? campaign.stats
+        .filter((item) => item && typeof item === 'object' && typeof item.name === 'string')
+        .map((item) => ({ ...item, value: Number(item.value) || 0, max: Number(item.max) || 10 }))
       : [],
     inventory: Array.isArray(campaign.inventory)
-      ? campaign.inventory.filter((item) => item && typeof item === 'object')
+      ? campaign.inventory
+        .filter((item) => item && typeof item === 'object')
+        .map((item, index) => ({
+          ...item,
+          id: item.id ?? `item-restored-${index}`,
+          name: typeof item.name === 'string' ? item.name : '',
+          qty: Number(item.qty) || 1,
+          desc: typeof item.desc === 'string' ? item.desc : '',
+        }))
       : [],
     storyCards: Array.isArray(campaign.storyCards)
-      ? campaign.storyCards.filter((item) => item && typeof item === 'object')
+      ? campaign.storyCards
+        .filter((item) => item && typeof item === 'object')
+        .map((item, index) => ({
+          ...item,
+          id: item.id ?? `card-restored-${index}`,
+          name: typeof item.name === 'string' ? item.name : '',
+          triggers: typeof item.triggers === 'string' ? item.triggers : '',
+          entry: typeof item.entry === 'string' ? item.entry : '',
+        }))
       : [],
     messages: Array.isArray(campaign.messages)
-      ? campaign.messages.filter((message) => message && typeof message === 'object')
+      ? campaign.messages
+        .filter((message) => message && typeof message === 'object')
+        .map((message, index) => ({
+          ...message,
+          id: message.id ?? `message-restored-${index}`,
+          role: message.role === 'user' ? 'user' : 'ai',
+          text: typeof message.text === 'string' ? message.text : String(message.text ?? ''),
+          choices: Array.isArray(message.choices)
+            ? message.choices.filter((choice) => typeof choice === 'string')
+            : [],
+          imageUrl: typeof message.imageUrl === 'string' ? message.imageUrl : null,
+        }))
       : [],
     chronicle: typeof campaign.chronicle === 'string' ? campaign.chronicle : '',
   };
@@ -55,44 +100,48 @@ function isStorageQuotaError(error) {
 
 function writeCampaignCache(campaigns) {
   const key = 'local_campaigns';
+  const cachedCampaigns = campaigns.map((campaign) => {
+    const messages = Array.isArray(campaign.messages)
+      ? campaign.messages.map((message) => ({ ...message }))
+      : [];
+    return { ...campaign, messages };
+  });
+  const images = [];
+
+  for (const campaign of cachedCampaigns.slice().reverse()) {
+    for (const message of [...campaign.messages].reverse()) {
+      if (typeof message.imageUrl === 'string' && message.imageUrl.startsWith('data:image/')) {
+        images.push({ message, url: message.imageUrl });
+        message.imageUrl = null;
+      }
+    }
+  }
+
+  const baseSerialized = JSON.stringify(cachedCampaigns);
+  const maxCacheBytes = 3.5 * 1024 * 1024;
+  let remainingBytes = Math.max(0, maxCacheBytes - baseSerialized.length * 2);
+  let prunedImages = images.length;
+
+  for (const image of images.slice().reverse()) {
+    const imageBytes = image.url.length * 2;
+    if (imageBytes <= remainingBytes) {
+      image.message.imageUrl = image.url;
+      remainingBytes -= imageBytes;
+      prunedImages -= 1;
+    }
+  }
+
+  const serialized = prunedImages === images.length ? baseSerialized : JSON.stringify(cachedCampaigns);
   try {
-    localStorage.setItem(key, JSON.stringify(campaigns));
-    return { prunedImages: 0, error: null };
+    localStorage.setItem(key, serialized);
+    return { prunedImages, error: null };
   } catch (error) {
     if (!isStorageQuotaError(error)) return { prunedImages: 0, error };
   }
 
-  const cachedCampaigns = campaigns.map((campaign) => ({
-    ...campaign,
-    messages: Array.isArray(campaign.messages)
-      ? campaign.messages.map((message) => ({ ...message }))
-      : [],
-  }));
-  const imageMessages = cachedCampaigns
-    .slice()
-    .reverse()
-    .flatMap((campaign) => campaign.messages)
-    .filter((message) => typeof message.imageUrl === 'string' && message.imageUrl.startsWith('data:image/'));
-  let prunedImages = 0;
-  let serialized = JSON.stringify(cachedCampaigns);
-
-  for (const message of imageMessages) {
-    message.imageUrl = null;
-    prunedImages += 1;
-    serialized = JSON.stringify(cachedCampaigns);
-    if (serialized.length * 2 > 3.5 * 1024 * 1024) continue;
-
-    try {
-      localStorage.setItem(key, serialized);
-      return { prunedImages, error: null };
-    } catch (error) {
-      if (!isStorageQuotaError(error)) return { prunedImages, error };
-    }
-  }
-
   try {
-    localStorage.setItem(key, serialized);
-    return { prunedImages, error: null };
+    localStorage.setItem(key, baseSerialized);
+    return { prunedImages: images.length, error: null };
   } catch (error) {
     return { prunedImages, error };
   }
