@@ -4,7 +4,7 @@ import {
   Image as ImageIcon, Send, Plus, Trash2, Settings, LogOut,
   Cloud, RefreshCw, Brain, Menu, X, Download, Upload, ArrowLeftRight
 } from 'lucide-react';
-import { supabase, generateGameTurn, summarizeChronicle, generateSceneImage, generateSpeechAudio } from './lib/services';
+import { supabase, generateGameTurn, generateOutOfCharacterReply, summarizeChronicle, generateSceneImage, generateSpeechAudio } from './lib/services';
 import { UI_THEMES, ART_STYLES, GEMINI_TTS_VOICES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
 
 function makeDefaultStats(lang) {
@@ -79,7 +79,7 @@ function normalizeCampaign(campaign) {
         .map((message, index) => ({
           ...message,
           id: message.id ?? `message-restored-${index}`,
-          role: message.role === 'user' ? 'user' : 'ai',
+          role: ['user', 'ai', 'ooc_user', 'ooc_ai'].includes(message.role) ? message.role : 'ai',
           text: typeof message.text === 'string' ? message.text : String(message.text ?? ''),
           choices: Array.isArray(message.choices)
             ? message.choices.filter((choice) => typeof choice === 'string')
@@ -250,6 +250,7 @@ export default function App() {
 
   const [customInput, setCustomInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isOocMode, setIsOocMode] = useState(false);
   const [generatingImgId, setGeneratingImgId] = useState(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [sideTab, setSideTab] = useState('stats');
@@ -857,12 +858,13 @@ export default function App() {
 
       let updatedChronicle = workingCamp.chronicle;
       const allMsgs = [...workingCamp.messages, aiMsg];
+      const storyMessages = allMsgs.filter((message) => message.role === 'user' || message.role === 'ai');
 
-      if (allMsgs.length > 14 && allMsgs.length % 12 === 0) {
+      if (storyMessages.length > 14 && storyMessages.length % 12 === 0) {
         updatedChronicle = await summarizeChronicle({
           apiKey,
           oldChronicle: workingCamp.chronicle,
-          messagesToCompress: allMsgs.slice(-14, -4),
+          messagesToCompress: storyMessages.slice(-14, -4),
           lang,
         });
       }
@@ -895,6 +897,50 @@ export default function App() {
       await persistCampaign(workingCamp);
       setCustomInput(normalizedAction);
       alert('AI Error: ' + err.message);
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  async function handleOutOfCharacterMessage(messageText) {
+    const text = messageText.trim();
+    if (!text || isGenerating || !activeCampaign) return;
+    setCustomInput('');
+    setIsGenerating(true);
+
+    const lastMessage = activeCampaign.messages[activeCampaign.messages.length - 1];
+    const isRetryingSameMessage = lastMessage?.role === 'ooc_user' && lastMessage.text === text;
+    const workingCamp = isRetryingSameMessage
+      ? activeCampaign
+      : {
+          ...activeCampaign,
+          messages: [
+            ...activeCampaign.messages,
+            { id: 'ooc-user-' + Date.now(), role: 'ooc_user', text },
+          ],
+        };
+    updateCampaigns((previous) => previous.map((campaign) => (
+      campaign.id === workingCamp.id ? workingCamp : campaign
+    )));
+
+    try {
+      const reply = await generateOutOfCharacterReply({
+        apiKey,
+        campaign: workingCamp,
+        playerMessage: text,
+        lang,
+      });
+      await persistCampaign({
+        ...workingCamp,
+        messages: [
+          ...workingCamp.messages,
+          { id: 'ooc-ai-' + Date.now(), role: 'ooc_ai', text: reply },
+        ],
+      });
+    } catch (error) {
+      await persistCampaign(workingCamp);
+      setCustomInput(text);
+      alert('AI Error: ' + error.message);
     } finally {
       setIsGenerating(false);
     }
@@ -1797,27 +1843,33 @@ export default function App() {
         <div className="flex-1 flex flex-col min-w-0">
           <div className="hud-story-log flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
             <div className="max-w-3xl mx-auto space-y-5">
-              {activeCampaign.messages.map((msg) => (
+              {activeCampaign.messages.map((msg) => {
+                const isPlayerMessage = msg.role === 'user' || msg.role === 'ooc_user';
+                const isOocMessage = msg.role === 'ooc_user' || msg.role === 'ooc_ai';
+                return (
                 <div
                   key={msg.id}
                   className={'story-message rounded-2xl p-4 sm:p-5 border ' + (
-                    msg.role === 'user'
+                    isPlayerMessage
                       ? 'story-message--player ' + theme.accentBorder + ' ml-auto w-fit max-w-[94%] sm:max-w-[84%]'
                       : 'story-message--narrator ' + theme.card + ' mr-auto w-full max-w-[98%]'
-                  )}
+                  ) + (isOocMessage ? ' story-message--ooc' : '')}
                 >
                   <div className="story-message__header">
                     <span className={'story-message__avatar ' + (
-                      msg.role === 'user'
+                      isPlayerMessage
                         ? 'story-message__avatar--player'
                         : 'story-message__avatar--gm'
                     )}>
-                      {msg.role === 'user'
+                      {isPlayerMessage
                         ? <Shield className="w-4 h-4" />
                         : <Sparkles className="w-4 h-4" />}
                     </span>
                     <span className="story-message__name">
-                      {msg.role === 'user' ? t.playerTurnLabel : t.gameMasterLabel}
+                      {msg.role === 'user' ? t.playerTurnLabel
+                        : msg.role === 'ooc_user' ? t.messageToGmLabel
+                          : msg.role === 'ooc_ai' ? t.oocReplyLabel
+                            : t.gameMasterLabel}
                     </span>
                   </div>
 
@@ -1863,12 +1915,13 @@ export default function App() {
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
 
               {isGenerating && (
                 <div className={'story-thinking rounded-2xl p-4 border text-sm ' + theme.card + ' ' + theme.muted}>
                   <span className="story-thinking__icon"><Sparkles className="w-4 h-4" /></span>
-                  <span>{t.thinkingText}</span>
+                  <span>{isOocMode ? t.oocThinkingText : t.thinkingText}</span>
                   <span className="story-thinking__dots" aria-hidden="true"><i /><i /><i /></span>
                 </div>
               )}
@@ -1878,7 +1931,7 @@ export default function App() {
 
           <div className={'hud-composer border-t p-3 sm:p-4 ' + theme.panel}>
             <div className="max-w-3xl mx-auto space-y-2.5">
-              {!isGenerating && lastAiMsg?.choices?.length > 0 && (
+              {!isGenerating && !isOocMode && lastAiMsg?.choices?.length > 0 && (
                 <div className="hud-choices">
                   <div className="hud-choices__title">
                     <Sparkles className="w-3.5 h-3.5" />
@@ -1899,16 +1952,40 @@ export default function App() {
                 </div>
               )}
 
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={!isOocMode}
+                  disabled={isGenerating}
+                  onClick={() => setIsOocMode(false)}
+                  className={'px-3 py-1.5 rounded-lg border text-xs cursor-pointer disabled:opacity-50 ' + (!isOocMode ? theme.accent : theme.card)}
+                >
+                  {t.gameModeLabel}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isOocMode}
+                  disabled={isGenerating}
+                  onClick={() => setIsOocMode(true)}
+                  title={t.oocModeHint}
+                  className={'px-3 py-1.5 rounded-lg border text-xs cursor-pointer disabled:opacity-50 ' + (isOocMode ? theme.accent : theme.card)}
+                >
+                  {t.oocModeLabel}
+                </button>
+                {isOocMode && <span className={'text-xs ' + theme.muted}>{t.oocModeHint}</span>}
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handlePlayerTurn(customInput);
+                  if (isOocMode) handleOutOfCharacterMessage(customInput);
+                  else handlePlayerTurn(customInput);
                 }}
                 className="flex gap-2"
               >
                 <input
                   disabled={isGenerating}
-                  placeholder={t.actionPh}
+                  placeholder={isOocMode ? t.oocMessagePh : t.actionPh}
                   value={customInput}
                   onChange={(e) => setCustomInput(e.target.value)}
                   className={'flex-1 px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none ' + theme.card}
@@ -1919,7 +1996,7 @@ export default function App() {
                   className={'px-4 py-2.5 rounded-xl font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer ' + theme.accent}
                 >
                   <Send className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t.turnBtn}</span>
+                  <span className="hidden sm:inline">{isOocMode ? t.sendMessageBtn : t.turnBtn}</span>
                 </button>
               </form>
             </div>

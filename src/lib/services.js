@@ -111,7 +111,7 @@ function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function requestGameTurnWithRetry(apiKey, payload, lang) {
+async function requestGeminiInteractionWithRetry(apiKey, payload, lang) {
   const maxRetries = 2;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     let result;
@@ -135,8 +135,8 @@ async function requestGameTurnWithRetry(apiKey, payload, lang) {
 
     if (isTemporaryGeminiFailure(result.response.status, message)) {
       throw new Error(lang === 'en'
-        ? 'Gemini is temporarily overloaded. Your action was saved; press Turn to retry.'
-        : 'Gemini временно перегружена. Твой ход сохранён — нажми «Ход», чтобы повторить.');
+        ? 'Gemini is temporarily overloaded. Please try again in a moment.'
+        : 'Gemini временно перегружена. Попробуй отправить сообщение ещё раз чуть позже.');
     }
 
     throw new Error(message || (lang === 'en'
@@ -237,7 +237,9 @@ NOTES:
 - Leave "inventoryChanges" and "statChanges" as empty arrays [] if nothing changed. Update "gold" in "vitalsUpdate" whenever currency is spent or gained.
 - Set "shouldGenerateImage": true ONLY on truly pivotal, dramatic, or visually striking moments (new location, major NPC encounter, intense battle), roughly once every 4-6 turns.`;
 
-  const recentMessages = messages.slice(-12);
+  const recentMessages = messages
+    .filter((message) => message.role === 'user' || message.role === 'ai')
+    .slice(-12);
   const lastMessage = recentMessages[recentMessages.length - 1];
   if (lastMessage?.role !== 'user' || lastMessage.text !== playerAction) {
     recentMessages.push({ role: 'user', text: playerAction });
@@ -246,7 +248,7 @@ NOTES:
     .map((message) => `${message.role === 'user' ? 'Player' : 'Game Master'}: ${message.text}`)
     .join('\n\n');
 
-  const { data } = await requestGameTurnWithRetry(apiKey, {
+  const { data } = await requestGeminiInteractionWithRetry(apiKey, {
     model: 'gemini-3.5-flash-lite',
     system_instruction: systemInstruction,
     input: conversation,
@@ -279,6 +281,44 @@ NOTES:
   return { ...gameTurn, choices };
 }
 
+export async function generateOutOfCharacterReply({ apiKey, campaign, playerMessage, lang = 'ru' }) {
+  const isEn = lang === 'en';
+  const targetLangName = isEn ? 'English' : 'Russian';
+  const contextMessages = campaign.messages
+    .filter((message) => ['user', 'ai', 'ooc_user', 'ooc_ai'].includes(message.role));
+  const lastContextMessage = contextMessages[contextMessages.length - 1];
+  if (lastContextMessage?.role === 'ooc_user' && lastContextMessage.text === playerMessage) {
+    contextMessages.pop();
+  }
+  const recentMessages = contextMessages
+    .slice(-10)
+    .map((message) => {
+      const speaker = message.role === 'user' || message.role === 'ooc_user'
+        ? (isEn ? 'Player' : 'Игрок')
+        : (isEn ? 'Game Master' : 'Мастер игры');
+      const context = message.role === 'ooc_user' || message.role === 'ooc_ai'
+        ? (isEn ? ' (out of character)' : ' (вне игры)')
+        : '';
+      return `${speaker}${context}: ${message.text}`;
+    })
+    .join('\n\n');
+
+  const { data } = await requestGeminiInteractionWithRetry(apiKey, {
+    model: 'gemini-3.5-flash-lite',
+    system_instruction: isEn
+      ? `You are the Game Master for the player's story, but this is an OUT-OF-CHARACTER message addressed directly to you. Reply conversationally in ${targetLangName}. Do not continue or alter the fictional scene, do not treat this message as a player action, and do not change game state. Answer questions about the story, rules, choices, or clarify what the player means. Keep the reply helpful and concise.`
+      : `Ты ведущий этой истории, но сейчас игрок пишет ТЕБЕ напрямую вне сюжета. Ответь естественно на ${targetLangName}, как собеседник и мастер игры. Не продолжай и не меняй сцену, не считай это действием персонажа и не меняй состояние игры. Ответь на вопрос об истории, правилах, вариантах действий или уточни, что игрок имеет в виду. Пиши понятно и по существу.`,
+    input: `${isEn ? 'STORY CONTEXT' : 'КОНТЕКСТ ИСТОРИИ'}:\n${recentMessages || campaign.chronicle || (isEn ? 'The story has just begun.' : 'История только началась.')}\n\n${isEn ? 'OUT-OF-CHARACTER MESSAGE TO YOU' : 'СООБЩЕНИЕ ТЕБЕ ВНЕ СЮЖЕТА'}:\n${playerMessage}`,
+    generation_config: { temperature: 0.6 },
+  }, lang);
+
+  const reply = getInteractionText(data).trim();
+  if (!reply) {
+    throw new Error(isEn ? 'Empty reply from the Game Master' : 'Мастер игры не прислал ответ');
+  }
+  return reply;
+}
+
 /**
  * Сжатие старых сообщений в долгосрочную хронологию на выбранном языке
  */
@@ -287,6 +327,7 @@ export async function summarizeChronicle({ apiKey, oldChronicle, messagesToCompr
   const targetLangName = isEn ? 'English' : 'Russian';
 
   const transcript = messagesToCompress
+    .filter((message) => message.role === 'user' || message.role === 'ai')
     .map((m) => `${m.role === 'user' ? (isEn ? 'Player' : 'Игрок') : (isEn ? 'GM' : 'Мастер')}: ${m.text}`)
     .join('\n\n');
 

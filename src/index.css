@@ -537,6 +537,16 @@
   opacity: 0.72;
 }
 
+.story-message--ooc {
+  border-style: dashed;
+}
+
+.story-message--ooc .story-message__text {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
 .story-message__text {
   display: grid;
   gap: 0.85rem;
