@@ -2035,13 +2035,14 @@ export default function App() {
         {sideTab === 'memory' && (
           <div className="space-y-3">
             <div className={'text-xs ' + theme.muted}>{t.memoryHint}</div>
-            <label className="block space-y-1">
-              <span className={'text-xs ' + theme.muted}>{t.chronicleIntervalLabel}</span>
+            <label className={'flex flex-wrap items-center gap-2 text-xs ' + theme.muted}>
+              <span>{t.chronicleIntervalPrefix}</span>
               <input
                 type="number"
                 min="1"
                 step="1"
                 value={chronicleIntervalValue}
+                aria-label={`${t.chronicleIntervalPrefix} ${t.chronicleIntervalSuffix}`}
                 onChange={(e) => setChronicleIntervalDraft({
                   campaignId: activeCampaign.id,
                   value: e.target.value,
@@ -2053,10 +2054,11 @@ export default function App() {
                     persistCampaign({ ...activeCampaign, chronicleInterval: interval });
                   }
                 }}
-                className={'w-full px-2.5 py-1.5 text-xs rounded-lg border ' + theme.card}
+                className={'w-20 px-2.5 py-1.5 text-xs rounded-lg border ' + theme.card}
               />
-              <span className={'block text-[11px] ' + theme.muted}>{t.chronicleIntervalHint}</span>
+              <span>{t.chronicleIntervalSuffix}</span>
             </label>
+            <div className={'text-[11px] ' + theme.muted}>{t.chronicleIntervalHint}</div>
             <textarea
               rows={10}
               value={activeCampaign.chronicle || ''}
