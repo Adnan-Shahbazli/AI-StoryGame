@@ -20,15 +20,36 @@ function readImageCredentials(userId) {
   };
 }
 
+function positiveIntegerOrDefault(value, fallback = 500) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function nonnegativeIntegerOrDefault(value, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 function normalizeCampaign(campaign) {
   if (!campaign || typeof campaign !== 'object') return null;
   const character = campaign.character && typeof campaign.character === 'object' ? campaign.character : {};
   const vitals = campaign.vitals && typeof campaign.vitals === 'object' ? campaign.vitals : {};
+  const historyMessages = Array.isArray(campaign.messages)
+    ? campaign.messages.filter((message) => message && (message.role === 'user' || message.role === 'ai'))
+    : [];
+  const existingPlayerTurns = historyMessages.filter((message) => message.role === 'user').length;
   return {
     ...campaign,
     title: typeof campaign.title === 'string' ? campaign.title : '',
     genre: typeof campaign.genre === 'string' ? campaign.genre : 'custom',
     genreDetails: typeof campaign.genreDetails === 'string' ? campaign.genreDetails : '',
+    chronicleInterval: positiveIntegerOrDefault(campaign.chronicleInterval),
+    chronicleSummaryThroughMessageCount: nonnegativeIntegerOrDefault(
+      campaign.chronicleSummaryThroughMessageCount,
+      historyMessages.length
+    ),
+    chronicleLastSummaryTurn: nonnegativeIntegerOrDefault(campaign.chronicleLastSummaryTurn, existingPlayerTurns),
+    chronicleLastAttemptTurn: nonnegativeIntegerOrDefault(campaign.chronicleLastAttemptTurn, existingPlayerTurns),
     character: {
       ...character,
       name: typeof character.name === 'string' ? character.name : '',
@@ -304,6 +325,10 @@ export default function App() {
     ['grimoire', 'terminal', 'amethyst'].includes(themeId) ? 'left' : 'right'
   );
   const activeCampaign = normalizeCampaign(campaigns.find((c) => c.id === activeCampaignId));
+  const [chronicleIntervalDraft, setChronicleIntervalDraft] = useState(null);
+  const chronicleIntervalValue = chronicleIntervalDraft?.campaignId === activeCampaign?.id
+    ? chronicleIntervalDraft.value
+    : String(activeCampaign?.chronicleInterval ?? 500);
 
   function updateCampaigns(nextOrUpdater) {
     const next = typeof nextOrUpdater === 'function'
@@ -693,6 +718,10 @@ export default function App() {
       inventory: invList,
       storyCards: [],
       chronicle: newStory.charName.trim() + ' ' + t.chronicleStart,
+      chronicleInterval: 500,
+      chronicleSummaryThroughMessageCount: 0,
+      chronicleLastSummaryTurn: 0,
+      chronicleLastAttemptTurn: 0,
       messages: [
         {
           id: 'msg-0',
@@ -973,14 +1002,40 @@ export default function App() {
       let updatedChronicle = workingCamp.chronicle;
       const allMsgs = [...workingCamp.messages, aiMsg];
       const storyMessages = allMsgs.filter((message) => message.role === 'user' || message.role === 'ai');
+      const playerTurnCount = allMsgs.filter((message) => message.role === 'user').length;
+      const chronicleInterval = positiveIntegerOrDefault(workingCamp.chronicleInterval);
+      const lastAttemptTurn = Math.min(
+        nonnegativeIntegerOrDefault(workingCamp.chronicleLastAttemptTurn),
+        playerTurnCount
+      );
+      let chronicleSummaryThroughMessageCount = Math.min(
+        nonnegativeIntegerOrDefault(workingCamp.chronicleSummaryThroughMessageCount),
+        storyMessages.length
+      );
+      let chronicleLastSummaryTurn = Math.min(
+        nonnegativeIntegerOrDefault(workingCamp.chronicleLastSummaryTurn),
+        playerTurnCount
+      );
+      let chronicleLastAttemptTurn = lastAttemptTurn;
+      const messagesToCompress = storyMessages.slice(chronicleSummaryThroughMessageCount);
 
-      if (storyMessages.length > 14 && storyMessages.length % 12 === 0) {
-        updatedChronicle = await summarizeChronicle({
-          apiKey,
-          oldChronicle: workingCamp.chronicle,
-          messagesToCompress: storyMessages.slice(-14, -4),
-          lang,
-        });
+      if (messagesToCompress.length > 0 && playerTurnCount - lastAttemptTurn >= chronicleInterval) {
+        chronicleLastAttemptTurn = playerTurnCount;
+        try {
+          const summary = await summarizeChronicle({
+            apiKey,
+            oldChronicle: workingCamp.chronicle,
+            messagesToCompress,
+            lang,
+          });
+          if (summary !== workingCamp.chronicle) {
+            updatedChronicle = summary;
+            chronicleSummaryThroughMessageCount = storyMessages.length;
+            chronicleLastSummaryTurn = playerTurnCount;
+          }
+        } catch (summaryError) {
+          console.warn('Automatic chronicle update failed:', summaryError);
+        }
       }
 
       const finalCamp = {
@@ -999,6 +1054,9 @@ export default function App() {
         stats: updatedStats,
         inventory: updatedInv,
         chronicle: updatedChronicle,
+        chronicleSummaryThroughMessageCount,
+        chronicleLastSummaryTurn,
+        chronicleLastAttemptTurn,
         messages: allMsgs,
       };
 
@@ -1976,6 +2034,28 @@ export default function App() {
         {sideTab === 'memory' && (
           <div className="space-y-3">
             <div className={'text-xs ' + theme.muted}>{t.memoryHint}</div>
+            <label className="block space-y-1">
+              <span className={'text-xs ' + theme.muted}>{t.chronicleIntervalLabel}</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={chronicleIntervalValue}
+                onChange={(e) => setChronicleIntervalDraft({
+                  campaignId: activeCampaign.id,
+                  value: e.target.value,
+                })}
+                onBlur={() => {
+                  const interval = positiveIntegerOrDefault(chronicleIntervalValue);
+                  setChronicleIntervalDraft({ campaignId: activeCampaign.id, value: String(interval) });
+                  if (interval !== activeCampaign.chronicleInterval) {
+                    persistCampaign({ ...activeCampaign, chronicleInterval: interval });
+                  }
+                }}
+                className={'w-full px-2.5 py-1.5 text-xs rounded-lg border ' + theme.card}
+              />
+              <span className={'block text-[11px] ' + theme.muted}>{t.chronicleIntervalHint}</span>
+            </label>
             <textarea
               rows={10}
               value={activeCampaign.chronicle || ''}
@@ -1987,13 +2067,29 @@ export default function App() {
             />
             <button
               onClick={async () => {
+                const storyMessages = activeCampaign.messages
+                  .filter((message) => message.role === 'user' || message.role === 'ai');
+                const summarizedCount = Math.min(
+                  nonnegativeIntegerOrDefault(activeCampaign.chronicleSummaryThroughMessageCount),
+                  storyMessages.length
+                );
+                const pendingMessages = storyMessages.slice(summarizedCount);
                 const summary = await summarizeChronicle({
                   apiKey,
                   oldChronicle: activeCampaign.chronicle,
-                  messagesToCompress: activeCampaign.messages.slice(-12),
+                  messagesToCompress: pendingMessages.length ? pendingMessages : storyMessages.slice(-12),
                   lang,
                 });
-                persistCampaign({ ...activeCampaign, chronicle: summary });
+                if (summary !== activeCampaign.chronicle) {
+                  const playerTurnCount = storyMessages.filter((message) => message.role === 'user').length;
+                  persistCampaign({
+                    ...activeCampaign,
+                    chronicle: summary,
+                    chronicleSummaryThroughMessageCount: storyMessages.length,
+                    chronicleLastSummaryTurn: playerTurnCount,
+                    chronicleLastAttemptTurn: playerTurnCount,
+                  });
+                }
               }}
               className={'w-full py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer ' + theme.accent}
             >
