@@ -293,10 +293,12 @@ export default function App() {
 
   const chatEndRef = useRef(null);
   const templateFileInputRef = useRef(null);
+  const campaignFileInputRef = useRef(null);
   const speechAudioRef = useRef(null);
   const speechRequestRef = useRef(0);
   const speechAudioCacheRef = useRef(new Map());
   const [templateError, setTemplateError] = useState('');
+  const [campaignTransferError, setCampaignTransferError] = useState('');
   const theme = UI_THEMES[themeId] || UI_THEMES.aether;
   const sidebarPosition = sidebarPositionOverride || (
     ['grimoire', 'terminal', 'amethyst'].includes(themeId) ? 'left' : 'right'
@@ -722,6 +724,110 @@ export default function App() {
     link.download = `${safeTitle || 'story-template'}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  function exportCampaign(campaign) {
+    try {
+      const bundle = {
+        format: 'ai-storygame-campaign',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        campaign,
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeTitle = campaign.title.trim().replace(/[<>:"/\\|?*]/g, '-');
+      link.href = url;
+      link.download = `${safeTitle || 'story'}-campaign.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCampaignTransferError('');
+    } catch (error) {
+      setCampaignTransferError(t.campaignExportError);
+      console.error('Unable to export campaign:', error);
+    }
+  }
+
+  async function importCampaign(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.size > 100 * 1024 * 1024) {
+      setCampaignTransferError(t.campaignTooLarge);
+      return;
+    }
+
+    try {
+      const imported = JSON.parse(await file.text());
+      const source = imported?.campaign;
+      const validRoles = ['user', 'ai', 'ooc_user', 'ooc_ai'];
+      const validCampaign = imported?.format === 'ai-storygame-campaign'
+        && imported.version === 1
+        && source
+        && typeof source.title === 'string'
+        && typeof source.worldLore === 'string'
+        && source.character
+        && typeof source.character === 'object'
+        && typeof source.character.name === 'string'
+        && Array.isArray(source.messages)
+        && source.messages.length > 0
+        && source.messages.length <= 20000
+        && source.messages.every((message) => (
+          message
+          && typeof message === 'object'
+          && validRoles.includes(message.role)
+          && typeof message.text === 'string'
+          && (message.choices === undefined || (
+            Array.isArray(message.choices)
+            && message.choices.every((choice) => typeof choice === 'string')
+          ))
+          && (message.imageUrl === undefined || message.imageUrl === null || typeof message.imageUrl === 'string')
+        ))
+        && Array.isArray(source.stats)
+        && source.stats.length > 0
+        && source.stats.length <= 30
+        && source.stats.every((stat) => (
+          stat
+          && typeof stat.name === 'string'
+          && Number.isFinite(Number(stat.value))
+          && Number.isFinite(Number(stat.max))
+          && Number(stat.value) >= 0
+          && Number(stat.max) > 0
+          && Number(stat.value) <= Number(stat.max)
+        ))
+        && Array.isArray(source.inventory)
+        && source.inventory.length <= 1000
+        && source.inventory.every((item) => item && typeof item.name === 'string')
+        && Array.isArray(source.storyCards)
+        && source.storyCards.length <= 1000
+        && source.storyCards.every((card) => (
+          card
+          && typeof card.name === 'string'
+          && typeof card.triggers === 'string'
+          && typeof card.entry === 'string'
+        ))
+        && ART_STYLES.some((style) => style.id === source.artStyle)
+        && (source.genre === undefined || STORY_GENRES.some((genre) => genre.id === source.genre))
+        && (source.genreDetails === undefined || typeof source.genreDetails === 'string');
+
+      if (!validCampaign) throw new Error('invalid-campaign-export');
+
+      const restored = normalizeCampaign({
+        ...source,
+        id: crypto.randomUUID(),
+      });
+      await persistCampaign(restored);
+      setActiveCampaignId(restored.id);
+      setCampaignTransferError('');
+      setScreen('play');
+    } catch (error) {
+      setCampaignTransferError(t.campaignImportError);
+      console.error('Unable to import campaign:', error);
+    }
   }
 
   async function importStoryTemplate(event) {
@@ -1294,12 +1400,26 @@ export default function App() {
             className="hidden"
             onChange={importStoryTemplate}
           />
+          <input
+            ref={campaignFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={importCampaign}
+          />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold">{t.hubTitle}</h2>
               <p className={'text-sm ' + theme.muted}>{t.hubDesc}</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => campaignFileInputRef.current?.click()}
+                className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium cursor-pointer border ' + theme.card}
+              >
+                <Upload className="w-4 h-4" />
+                {t.importCampaignBtn}
+              </button>
               <button
                 onClick={() => templateFileInputRef.current?.click()}
                 className={'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium cursor-pointer border ' + theme.card}
@@ -1320,6 +1440,7 @@ export default function App() {
             </div>
           </div>
           {templateError && <p className="text-sm text-rose-400">{templateError}</p>}
+          {campaignTransferError && <p role="alert" className="text-sm text-rose-400">{campaignTransferError}</p>}
 
           {campaigns.length === 0 ? (
             <div className={'rounded-2xl border border-dashed p-12 text-center space-y-3 ' + theme.card}>
@@ -1342,13 +1463,24 @@ export default function App() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-lg">{camp.title}</span>
-                      <button
-                        onClick={() => deleteCampaign(camp.id)}
-                        className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
-                        title={t.deleteTitle}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => exportCampaign(camp)}
+                          className={'p-1 cursor-pointer ' + theme.muted}
+                          title={t.exportCampaignBtn}
+                          aria-label={t.exportCampaignBtn}
+                        >
+                          <Download className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => deleteCampaign(camp.id)}
+                          className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
+                          title={t.deleteTitle}
+                          aria-label={t.deleteTitle}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     <p className={'text-xs mt-1 ' + theme.muted}>
                       {t.heroLabel}: {camp.character.name} ({camp.character.rank}) | {t.turnsLabel}: {camp.messages.length}
