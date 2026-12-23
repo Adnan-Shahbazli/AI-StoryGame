@@ -102,6 +102,49 @@ async function requestGeminiInteraction(apiKey, payload) {
   return { response, data };
 }
 
+function isTemporaryGeminiFailure(status, message) {
+  return [408, 429, 500, 502, 503, 504].includes(status) ||
+    /currently experiencing high demand|try again later|overloaded|resource_exhausted|rate.?limit|temporar(?:y|ily) unavailable/i.test(message);
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function requestGameTurnWithRetry(apiKey, payload, lang) {
+  const maxRetries = 2;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    let result;
+    try {
+      result = await requestGeminiInteraction(apiKey, payload);
+    } catch (error) {
+      if (attempt < maxRetries && error instanceof TypeError) {
+        await wait(800 * (2 ** attempt) + Math.random() * 400);
+        continue;
+      }
+      throw error;
+    }
+
+    if (result.response.ok) return result;
+
+    const message = result.data?.error?.message || '';
+    if (isTemporaryGeminiFailure(result.response.status, message) && attempt < maxRetries) {
+      await wait(800 * (2 ** attempt) + Math.random() * 400);
+      continue;
+    }
+
+    if (isTemporaryGeminiFailure(result.response.status, message)) {
+      throw new Error(lang === 'en'
+        ? 'Gemini is temporarily overloaded. Your action was saved; press Turn to retry.'
+        : 'Gemini временно перегружена. Твой ход сохранён — нажми «Ход», чтобы повторить.');
+    }
+
+    throw new Error(message || (lang === 'en'
+      ? `Gemini API Error (${result.response.status})`
+      : `Ошибка Gemini API (${result.response.status})`));
+  }
+}
+
 function getInteractionText(data) {
   const textParts = data?.steps
     ?.filter((step) => step.type === 'model_output')
@@ -203,7 +246,7 @@ NOTES:
     .map((message) => `${message.role === 'user' ? 'Player' : 'Game Master'}: ${message.text}`)
     .join('\n\n');
 
-  const { response, data } = await requestGeminiInteraction(apiKey, {
+  const { data } = await requestGameTurnWithRetry(apiKey, {
     model: 'gemini-3.5-flash-lite',
     system_instruction: systemInstruction,
     input: conversation,
@@ -213,14 +256,7 @@ NOTES:
       mime_type: 'application/json',
       schema: GAME_TURN_RESPONSE_SCHEMA,
     },
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      data?.error?.message ||
-        (isEn ? `Gemini API Error (${response.status})` : `Ошибка Gemini API (${response.status})`)
-    );
-  }
+  }, lang);
 
   const rawText = getInteractionText(data);
   if (!rawText) {

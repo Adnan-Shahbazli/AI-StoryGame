@@ -773,16 +773,18 @@ export default function App() {
     setCustomInput('');
     setIsGenerating(true);
 
-    const userMsg = {
-      id: 'user-' + Date.now(),
-      role: 'user',
-      text: actionText.trim(),
-    };
-
-    let workingCamp = {
-      ...activeCampaign,
-      messages: [...activeCampaign.messages, userMsg],
-    };
+    const normalizedAction = actionText.trim();
+    const lastMessage = activeCampaign.messages[activeCampaign.messages.length - 1];
+    const isRetryingSameAction = lastMessage?.role === 'user' && lastMessage.text === normalizedAction;
+    let workingCamp = isRetryingSameAction
+      ? activeCampaign
+      : {
+          ...activeCampaign,
+          messages: [
+            ...activeCampaign.messages,
+            { id: 'user-' + Date.now(), role: 'user', text: normalizedAction },
+          ],
+        };
     updateCampaigns((prev) => prev.map((c) => (c.id === workingCamp.id ? workingCamp : c)));
 
     try {
@@ -890,6 +892,8 @@ export default function App() {
         toggleSpeak(aiMsgId, aiData.narration);
       }
     } catch (err) {
+      await persistCampaign(workingCamp);
+      setCustomInput(normalizedAction);
       alert('AI Error: ' + err.message);
     } finally {
       setIsGenerating(false);
