@@ -24,6 +24,80 @@ function readImageCredentials(userId) {
   };
 }
 
+function normalizeCampaign(campaign) {
+  if (!campaign || typeof campaign !== 'object') return null;
+  return {
+    ...campaign,
+    character: campaign.character && typeof campaign.character === 'object' ? campaign.character : {},
+    vitals: campaign.vitals && typeof campaign.vitals === 'object' ? campaign.vitals : {},
+    stats: Array.isArray(campaign.stats)
+      ? campaign.stats.filter((item) => item && typeof item === 'object')
+      : [],
+    inventory: Array.isArray(campaign.inventory)
+      ? campaign.inventory.filter((item) => item && typeof item === 'object')
+      : [],
+    storyCards: Array.isArray(campaign.storyCards)
+      ? campaign.storyCards.filter((item) => item && typeof item === 'object')
+      : [],
+    messages: Array.isArray(campaign.messages)
+      ? campaign.messages.filter((message) => message && typeof message === 'object')
+      : [],
+    chronicle: typeof campaign.chronicle === 'string' ? campaign.chronicle : '',
+  };
+}
+
+function isStorageQuotaError(error) {
+  return error?.name === 'QuotaExceededError' ||
+    error?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    error?.code === 22 ||
+    error?.code === 1014;
+}
+
+function writeCampaignCache(campaigns) {
+  const key = 'local_campaigns';
+  try {
+    localStorage.setItem(key, JSON.stringify(campaigns));
+    return { prunedImages: 0, error: null };
+  } catch (error) {
+    if (!isStorageQuotaError(error)) return { prunedImages: 0, error };
+  }
+
+  const cachedCampaigns = campaigns.map((campaign) => ({
+    ...campaign,
+    messages: Array.isArray(campaign.messages)
+      ? campaign.messages.map((message) => ({ ...message }))
+      : [],
+  }));
+  const imageMessages = cachedCampaigns
+    .slice()
+    .reverse()
+    .flatMap((campaign) => campaign.messages)
+    .filter((message) => typeof message.imageUrl === 'string' && message.imageUrl.startsWith('data:image/'));
+  let prunedImages = 0;
+  let serialized = JSON.stringify(cachedCampaigns);
+
+  for (const message of imageMessages) {
+    message.imageUrl = null;
+    prunedImages += 1;
+    serialized = JSON.stringify(cachedCampaigns);
+    if (serialized.length * 2 > 3.5 * 1024 * 1024) continue;
+
+    try {
+      localStorage.setItem(key, serialized);
+      return { prunedImages, error: null };
+    } catch (error) {
+      if (!isStorageQuotaError(error)) return { prunedImages, error };
+    }
+  }
+
+  try {
+    localStorage.setItem(key, serialized);
+    return { prunedImages, error: null };
+  } catch (error) {
+    return { prunedImages, error };
+  }
+}
+
 function renderNarration(text) {
   const paragraphs = String(text || '').trim().split(/\n\s*\n/).filter(Boolean);
   const dialoguePattern = /(«[^»]+»|“[^”]+”|"[^"]+")/g;
@@ -118,9 +192,11 @@ export default function App() {
   });
   const [syncStatus, setSyncStatus] = useState('saved');
   const [syncError, setSyncError] = useState('');
+  const [storageWarning, setStorageWarning] = useState('');
 
   const [screen, setScreen] = useState('hub');
   const [campaigns, setCampaigns] = useState([]);
+  const campaignsRef = useRef(campaigns);
   const [activeCampaignId, setActiveCampaignId] = useState(null);
 
   const [customInput, setCustomInput] = useState('');
@@ -175,7 +251,16 @@ export default function App() {
   const sidebarPosition = sidebarPositionOverride || (
     ['grimoire', 'terminal', 'amethyst'].includes(themeId) ? 'left' : 'right'
   );
-  const activeCampaign = campaigns.find((c) => c.id === activeCampaignId);
+  const activeCampaign = normalizeCampaign(campaigns.find((c) => c.id === activeCampaignId));
+
+  function updateCampaigns(nextOrUpdater) {
+    const next = typeof nextOrUpdater === 'function'
+      ? nextOrUpdater(campaignsRef.current)
+      : nextOrUpdater;
+    campaignsRef.current = next;
+    setCampaigns(next);
+    return next;
+  }
 
   function toggleSidebarPosition() {
     const nextPosition = sidebarPosition === 'left' ? 'right' : 'left';
@@ -257,7 +342,9 @@ export default function App() {
 
       if (campaignsError) throw campaignsError;
       if (rows) {
-        setCampaigns(rows.map((r) => ({ ...r.data, id: r.id, title: r.title })));
+        updateCampaigns(rows
+          .map((row) => normalizeCampaign({ ...row.data, id: row.id, title: row.title }))
+          .filter(Boolean));
       }
       if (settingsError) {
         setSyncStatus('error');
@@ -273,8 +360,17 @@ export default function App() {
   }
 
   function loadLocalData() {
-    const saved = localStorage.getItem('local_campaigns');
-    setCampaigns(saved ? JSON.parse(saved) : []);
+    try {
+      const saved = localStorage.getItem('local_campaigns');
+      const loaded = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(loaded)) throw new Error('Invalid local campaign data');
+      updateCampaigns(loaded.map(normalizeCampaign).filter(Boolean));
+    } catch (error) {
+      setStorageWarning(lang === 'en'
+        ? 'Saved local stories could not be read. Your cloud copy, if any, is unchanged.'
+        : 'Не удалось прочитать локально сохранённые истории. Облачные копии, если они есть, не затронуты.');
+      console.error('Unable to load local campaigns:', error);
+    }
   }
 
   async function saveSettings(newKey = apiKey, newTheme = themeId) {
@@ -332,14 +428,22 @@ export default function App() {
   }
 
   async function persistCampaign(updatedCampaign) {
-    setCampaigns((prev) => {
-      const exists = prev.some((c) => c.id === updatedCampaign.id);
-      const next = exists
-        ? prev.map((c) => (c.id === updatedCampaign.id ? updatedCampaign : c))
-        : [updatedCampaign, ...prev];
-      localStorage.setItem('local_campaigns', JSON.stringify(next));
-      return next;
-    });
+    const next = updateCampaigns((previous) => previous.some((campaign) => campaign.id === updatedCampaign.id)
+      ? previous.map((campaign) => campaign.id === updatedCampaign.id ? updatedCampaign : campaign)
+      : [updatedCampaign, ...previous]);
+    const cacheResult = writeCampaignCache(next);
+    if (cacheResult.error) {
+      setStorageWarning(lang === 'en'
+        ? 'Could not save this change on this device. Free up browser storage or sign in to sync your stories.'
+        : 'Не удалось сохранить изменение на этом устройстве. Освободите место в браузере или войдите в аккаунт для синхронизации.');
+      console.error('Unable to save local campaigns:', cacheResult.error);
+    } else if (cacheResult.prunedImages > 0) {
+      setStorageWarning(lang === 'en'
+        ? `Browser storage was full. ${cacheResult.prunedImages} older image(s) were removed from the local backup; story text and progress were saved.`
+        : `В хранилище браузера закончилось место. Из локальной копии удалено старых изображений: ${cacheResult.prunedImages}; текст истории и прогресс сохранены.`);
+    } else {
+      setStorageWarning('');
+    }
 
     if (supabase && session?.user) {
       setSyncStatus('syncing');
@@ -362,11 +466,20 @@ export default function App() {
   }
 
   async function deleteCampaign(id) {
-    setCampaigns((prev) => {
-      const next = prev.filter((c) => c.id !== id);
-      localStorage.setItem('local_campaigns', JSON.stringify(next));
-      return next;
-    });
+    const next = updateCampaigns((previous) => previous.filter((campaign) => campaign.id !== id));
+    const cacheResult = writeCampaignCache(next);
+    if (cacheResult.error) {
+      setStorageWarning(lang === 'en'
+        ? 'The story was removed from the current view, but the local backup could not be updated.'
+        : 'История убрана с экрана, но локальную копию не удалось обновить.');
+      console.error('Unable to update local campaigns after delete:', cacheResult.error);
+    } else if (cacheResult.prunedImages > 0) {
+      setStorageWarning(lang === 'en'
+        ? `Browser storage was full. ${cacheResult.prunedImages} older image(s) were removed from the local backup; story text and progress were saved.`
+        : `В хранилище браузера закончилось место. Из локальной копии удалено старых изображений: ${cacheResult.prunedImages}; текст истории и прогресс сохранены.`);
+    } else {
+      setStorageWarning('');
+    }
     if (supabase && session?.user) {
       const { error } = await supabase.from('campaigns').delete().eq('id', id);
       if (error) {
@@ -621,7 +734,7 @@ export default function App() {
       ...activeCampaign,
       messages: [...activeCampaign.messages, userMsg],
     };
-    setCampaigns((prev) => prev.map((c) => (c.id === workingCamp.id ? workingCamp : c)));
+    updateCampaigns((prev) => prev.map((c) => (c.id === workingCamp.id ? workingCamp : c)));
 
     try {
       const aiData = await generateGameTurn({
@@ -956,6 +1069,7 @@ export default function App() {
   }
 
   const Header = () => (
+    <>
     <header className={'app-header sticky top-0 z-30 border-b backdrop-blur-md px-4 py-2.5 flex items-center justify-between ' + theme.panel}>
       <div className="flex items-center gap-3">
         <button
@@ -1037,6 +1151,12 @@ export default function App() {
         )}
       </div>
     </header>
+    {storageWarning && (
+      <div role="alert" className="mx-4 mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        {storageWarning}
+      </div>
+    )}
+    </>
   );
 
   if (screen === 'hub') {
@@ -1308,7 +1428,26 @@ export default function App() {
     );
   }
 
-  if (!activeCampaign) return null;
+  if (!activeCampaign) {
+    return (
+      <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
+        <Header />
+        <main className="max-w-3xl mx-auto p-6">
+          <div role="alert" className={'rounded-xl border p-5 space-y-3 ' + theme.card}>
+            <p>{lang === 'en'
+              ? 'This story could not be loaded. Your saved data has not been deleted.'
+              : 'Не удалось открыть эту историю. Сохранённые данные не удалены.'}</p>
+            <button
+              onClick={() => setScreen('hub')}
+              className={'px-4 py-2 rounded-lg cursor-pointer ' + theme.accent}
+            >
+              {t.backBtn}
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const lastAiMsg = [...activeCampaign.messages].reverse().find((m) => m.role === 'ai');
 
