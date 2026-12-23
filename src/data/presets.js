@@ -103,13 +103,105 @@
     accentBorder: 'border-[#8c5c30]/50',
     badge: 'bg-[#c6a66f]/25 text-[#684523] border-[#a8834e]/50',
   },
+  modern: {
+    id: 'modern',
+    name: 'Modern Realism',
+    hudClass: 'hud-theme--modern',
+    bg: 'bg-[#101820]',
+    panel: 'bg-[#17232d]/95 border-[#344653]',
+    card: 'bg-[#1a2833] border-[#3b505e]',
+    text: 'text-[#e7edf1]',
+    muted: 'text-[#a5b4be]',
+    accent: 'bg-sky-700 hover:bg-sky-600 text-white',
+    accentBorder: 'border-sky-500/40',
+    badge: 'bg-sky-500/15 text-sky-200 border-sky-400/30',
+  },
+  future: {
+    id: 'future',
+    name: 'Neon Future',
+    hudClass: 'hud-theme--future',
+    bg: 'bg-[#080b18]',
+    panel: 'bg-[#101426]/95 border-[#263454]',
+    card: 'bg-[#12182b] border-[#2e416b]',
+    text: 'text-[#e7f2ff]',
+    muted: 'text-[#91a4c7]',
+    accent: 'bg-cyan-600 hover:bg-cyan-500 text-[#03111d]',
+    accentBorder: 'border-cyan-400/40',
+    badge: 'bg-cyan-400/10 text-cyan-200 border-cyan-300/30',
+  },
 };
 
+export const STORY_GENRES = [
+  {
+    id: 'fantasy',
+    label: { ru: 'Фэнтези', en: 'Fantasy' },
+    visualPrompt: 'fantasy setting only when present in the story; respect the described magic, technology, culture, and era',
+    artStyle: 'anime',
+    stats: {
+      ru: ['Сила', 'Выносливость', 'Скорость', 'Реакция', 'Интеллект', 'Восприятие', 'Харизма', 'Воля', 'Магия', 'Выживание', 'Ближний бой', 'Дальний бой'],
+      en: ['Strength', 'Endurance', 'Speed', 'Reflexes', 'Intelligence', 'Perception', 'Charisma', 'Willpower', 'Magic', 'Survival', 'Melee', 'Ranged'],
+    },
+  },
+  {
+    id: 'modern',
+    label: { ru: 'Современность / реальный мир', en: 'Modern / Real World' },
+    visualPrompt: 'contemporary real-world setting; realistic modern clothing, architecture, transport, devices, and materials; no fantasy armor, magic, or medieval props unless explicitly in the story',
+    artStyle: 'cinematic',
+    stats: {
+      ru: ['Физическая форма', 'Выносливость', 'Скорость', 'Реакция', 'Интеллект', 'Внимательность', 'Общение', 'Самоконтроль', 'Медицина', 'Вождение', 'Техника', 'Выживание'],
+      en: ['Fitness', 'Endurance', 'Speed', 'Reflexes', 'Intelligence', 'Awareness', 'Communication', 'Composure', 'Medicine', 'Driving', 'Technology', 'Survival'],
+    },
+  },
+  {
+    id: 'cyberpunk',
+    label: { ru: 'Киберпанк', en: 'Cyberpunk' },
+    visualPrompt: 'cyberpunk future with believable high technology, neon-lit urban environments, cybernetics only when established by the story; no medieval fantasy elements',
+    artStyle: 'cyberpunk',
+    stats: {
+      ru: ['Атлетика', 'Реакция', 'Взлом', 'Стрельба', 'Скрытность', 'Техника', 'Кибернетика', 'Харизма', 'Тактика', 'Восприятие', 'Воля', 'Выживание'],
+      en: ['Athletics', 'Reflexes', 'Hacking', 'Firearms', 'Stealth', 'Tech', 'Cybernetics', 'Charisma', 'Tactics', 'Perception', 'Willpower', 'Survival'],
+    },
+  },
+  {
+    id: 'scifi',
+    label: { ru: 'Научная фантастика / будущее', en: 'Science Fiction / Future' },
+    visualPrompt: 'science-fiction future grounded in the campaign lore; depict only established technology, spacecraft, robotics, and alien life; no fantasy magic or medieval equipment unless specified',
+    artStyle: 'scifi',
+    stats: {
+      ru: ['Физическая форма', 'Выносливость', 'Пилотирование', 'Инженерия', 'Наука', 'Тактика', 'Стрельба', 'Восприятие', 'Общение', 'Медицина', 'Работа с ИИ', 'Выживание'],
+      en: ['Fitness', 'Endurance', 'Piloting', 'Engineering', 'Science', 'Tactics', 'Marksmanship', 'Perception', 'Communication', 'Medicine', 'AI Systems', 'Survival'],
+    },
+  },
+  {
+    id: 'historical',
+    label: { ru: 'Исторический сеттинг', en: 'Historical Setting' },
+    visualPrompt: 'historically grounded setting; use period-appropriate clothing, tools, architecture, language, and technology; avoid anachronisms and fantasy elements unless explicitly requested',
+    artStyle: 'cinematic',
+    stats: {
+      ru: ['Сила', 'Выносливость', 'Ловкость', 'Реакция', 'Внимательность', 'Знания', 'Красноречие', 'Самоконтроль', 'Медицина', 'Ремесло', 'Верховая езда', 'Выживание'],
+      en: ['Strength', 'Endurance', 'Agility', 'Reflexes', 'Awareness', 'Knowledge', 'Eloquence', 'Composure', 'Medicine', 'Craft', 'Riding', 'Survival'],
+    },
+  },
+  {
+    id: 'custom',
+    label: { ru: 'Другой жанр / свой сеттинг', en: 'Other Genre / Custom Setting' },
+    visualPrompt: 'follow the user-defined genre and setting exactly; never add genre conventions or props that the user has not established',
+    artStyle: 'cinematic',
+    stats: {
+      ru: ['Сила', 'Выносливость', 'Скорость', 'Реакция', 'Интеллект', 'Восприятие', 'Харизма', 'Воля', 'Техника', 'Медицина', 'Общение', 'Выживание'],
+      en: ['Strength', 'Endurance', 'Speed', 'Reflexes', 'Intelligence', 'Perception', 'Charisma', 'Willpower', 'Technology', 'Medicine', 'Communication', 'Survival'],
+    },
+  },
+];
+
 export const ART_STYLES = [
-  { id: 'anime', label: { ru: 'Аниме (Тёмное фэнтези)', en: 'Anime (Dark Fantasy)' }, prompt: 'high quality dark fantasy anime key visual, detailed lighting, dramatic atmosphere, ufotable style' },
-  { id: 'semireal', label: { ru: 'Полуреализм (Concept Art)', en: 'Semi-Realistic (Concept Art)' }, prompt: 'detailed fantasy digital concept art, atmospheric lighting, painterly textures, cinematic composition' },
-  { id: 'darkfantasy', label: { ru: 'Мрачное фэнтези (Oil)', en: 'Dark Fantasy (Oil Painting)' }, prompt: 'gritty dark fantasy illustration, moody shadows, realistic armor and textures, dramatic chiaroscuro' },
-  { id: 'pixel', label: { ru: 'Пиксель-арт (16-bit RPG)', en: 'Pixel Art (16-bit RPG)' }, prompt: 'detailed 16-bit JRPG pixel art scene, rich colors, atmospheric lighting' },
+  { id: 'anime', label: { ru: 'Аниме', en: 'Anime' }, prompt: 'high-quality cinematic anime illustration, expressive characters, detailed lighting, dramatic composition' },
+  { id: 'semireal', label: { ru: 'Полуреализм (Concept Art)', en: 'Semi-Realistic (Concept Art)' }, prompt: 'detailed semi-realistic digital concept art, atmospheric lighting, painterly textures, cinematic composition' },
+  { id: 'darkfantasy', label: { ru: 'Мрачная живопись', en: 'Moody Painting' }, prompt: 'gritty atmospheric digital painting, textured brushwork, dramatic chiaroscuro, grounded materials' },
+  { id: 'pixel', label: { ru: 'Пиксель-арт (16-bit)', en: 'Pixel Art (16-bit)' }, prompt: 'detailed 16-bit pixel art scene, rich colors, atmospheric lighting, carefully readable silhouettes' },
+  { id: 'cinematic', label: { ru: 'Кинематографичный реализм', en: 'Cinematic Realism' }, prompt: 'photorealistic cinematic still, natural lighting, realistic human proportions, authentic clothing, architecture and props, subtle film grain' },
+  { id: 'cyberpunk', label: { ru: 'Киберпанк', en: 'Cyberpunk' }, prompt: 'cinematic cyberpunk concept art, neon reflections, rain-slick materials, believable futuristic technology, detailed urban atmosphere' },
+  { id: 'scifi', label: { ru: 'Научная фантастика', en: 'Science Fiction' }, prompt: 'grounded science-fiction concept art, functional futuristic design, cinematic lighting, realistic materials and scale' },
 ];
 
 export const GEMINI_TTS_VOICES = [
@@ -125,6 +217,15 @@ export const DEFAULT_STATS_BY_LANG = {
   ru: ['Сила', 'Выносливость', 'Скорость', 'Реакция', 'Интеллект', 'Логика', 'Харизма', 'Воля', 'Выживание', 'Ближний бой', 'Дальний бой', 'Техника / Магия'],
   en: ['Strength', 'Endurance', 'Speed', 'Reflexes', 'Intelligence', 'Logic', 'Charisma', 'Willpower', 'Survival', 'Melee Combat', 'Ranged Combat', 'Tech / Magic'],
 };
+
+export function getGenreStats(lang, genreId = 'fantasy') {
+  const genre = STORY_GENRES.find((item) => item.id === genreId) || STORY_GENRES[0];
+  return (genre.stats[lang] || genre.stats.ru).map((name) => ({
+    name,
+    value: 5,
+    max: 10,
+  }));
+}
 
 export const TRANSLATIONS = {
   ru: {
@@ -188,15 +289,15 @@ export const TRANSLATIONS = {
     storyNameLabel: 'Название истории *',
     storyNamePh: 'Введи название...',
     artStyleLabel: 'Стиль генерации иллюстраций',
-    loreLabel: 'Описание мира, лора и правил игры *',
-    lorePh: 'Опиши сеттинг, расы, главную проблему мира, правила боя и атмосферы...',
+    loreLabel: 'Описание мира, сеттинга и его правил *',
+    lorePh: 'Опиши эпоху, место действия, важные правила мира и атмосферу...',
     openingLabel: 'Стартовая сцена (первое сообщение Мастера) *',
     openingPh: 'Опиши, где начинается история и что происходит в первую секунду...',
     sec2Title: '2. Персонаж, инвентарь и статы',
     charNamePh: 'Имя героя *',
     charAgePh: 'Возраст',
-    charRacePh: 'Раса (Человек...)',
-    goldPh: 'Стартовые деньги',
+    charRacePh: 'Происхождение, вид или роль персонажа',
+    goldPh: 'Стартовая валюта или ресурсы',
     bgPh: 'Предыстория, положение в стране и навыки героя...',
     traitsPh: 'Черты характера (добрый, аналитичный, упрямый...)',
     invPh: 'Стартовый инвентарь через запятую',
@@ -206,9 +307,9 @@ export const TRANSLATIONS = {
     tabInv: 'Рюкзак',
     tabLore: 'Лорбук',
     tabMemory: 'Память',
-    hpLabel: 'Здоровье (HP)',
+    hpLabel: 'Состояние',
     staminaLabel: 'Выносливость',
-    walletLabel: 'Кошелёк:',
+    walletLabel: 'Ресурсы:',
     statusLabel: 'Состояние:',
     charsHeader: 'Характеристики',
     ttsHeader: 'Озвучка ответов',
@@ -255,7 +356,7 @@ export const TRANSLATIONS = {
       'Поговорить с тем, кто находится рядом',
       'Проверить снаряжение и сделать первый шаг',
     ],
-    defaultRank: 'Без ранга',
+    defaultRank: 'Не указано',
     defaultRace: 'Человек',
     defaultHunger: 'Норма',
     startItemDesc: 'Стартовое снаряжение',
@@ -324,15 +425,15 @@ export const TRANSLATIONS = {
     storyNameLabel: 'Story Title *',
     storyNamePh: 'Enter title...',
     artStyleLabel: 'Scene Illustration Style',
-    loreLabel: 'World Lore, Setting & Game Rules *',
-    lorePh: 'Describe the setting, factions, core conflict, combat rules, and tone...',
+    loreLabel: 'World, Setting & Its Rules *',
+    lorePh: 'Describe the era, location, important world rules, and atmosphere...',
     openingLabel: 'Opening Scene (First Game Master Message) *',
     openingPh: 'Describe where the story begins and what happens in the opening moment...',
     sec2Title: '2. Character, Inventory & Stats',
     charNamePh: 'Hero Name *',
     charAgePh: 'Age',
-    charRacePh: 'Race / Origin (Human...)',
-    goldPh: 'Starting Currency',
+    charRacePh: 'Character origin, type, or role',
+    goldPh: 'Starting currency or resources',
     bgPh: 'Backstory, social standing, and hero skills...',
     traitsPh: 'Personality traits (analytical, stubborn, kind...)',
     invPh: 'Starting inventory (comma-separated)',
@@ -342,9 +443,9 @@ export const TRANSLATIONS = {
     tabInv: 'Bag',
     tabLore: 'Lorebook',
     tabMemory: 'Memory',
-    hpLabel: 'Health (HP)',
+    hpLabel: 'Condition',
     staminaLabel: 'Stamina',
-    walletLabel: 'Wallet:',
+    walletLabel: 'Resources:',
     statusLabel: 'Condition:',
     charsHeader: 'Attributes',
     ttsHeader: 'Voice Narration (TTS)',
@@ -391,7 +492,7 @@ export const TRANSLATIONS = {
       'Speak with whoever is nearby',
       'Check your gear and take the first step',
     ],
-    defaultRank: 'Unranked',
+    defaultRank: 'Not specified',
     defaultRace: 'Human',
     defaultHunger: 'Normal',
     startItemDesc: 'Starting gear',

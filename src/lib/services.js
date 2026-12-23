@@ -1,5 +1,5 @@
 ﻿import { createClient } from '@supabase/supabase-js';
-import { ART_STYLES } from '../data/presets';
+import { ART_STYLES, STORY_GENRES } from '../data/presets';
 
 const configuredSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
@@ -161,6 +161,11 @@ export async function generateGameTurn({ apiKey, campaign, playerAction, lang = 
   const { character, worldLore, vitals, stats, inventory, storyCards, chronicle, messages } = campaign;
   const isEn = lang === 'en';
   const targetLangName = isEn ? 'English' : 'Russian';
+  const genreId = STORY_GENRES.some((genre) => genre.id === campaign.genre) ? campaign.genre : 'custom';
+  const genreProfile = STORY_GENRES.find((genre) => genre.id === genreId) || STORY_GENRES[0];
+  const genreName = genreId === 'custom'
+    ? campaign.genreDetails || (isEn ? 'user-defined genre' : 'пользовательский жанр')
+    : genreProfile.label.en;
 
   // Слой 2 памяти: поиск активных Story Cards по тексту последних сообщений и текущего хода
   const recentText = `${messages.slice(-4).map((m) => m.text).join(' ')} ${playerAction}`.toLowerCase();
@@ -176,33 +181,34 @@ export async function generateGameTurn({ apiKey, campaign, playerAction, lang = 
     ? `\nACTIVE LORE CARDS:\n${activeCards.map((c) => `- ${c.name}: ${c.entry}`).join('\n')}`
     : '';
 
-  const systemInstruction = `You are an adaptive Game Master for an interactive text RPG. Write in vivid, immersive, literary ${targetLangName}, honoring the user's world, tone, and established facts rather than defaulting to generic fantasy.
+  const systemInstruction = `You are an adaptive Game Master for an interactive story in the ${genreName} genre/era. Write vivid, immersive ${targetLangName} and follow the user's world, tone, and established facts. This is not necessarily an RPG: do not impose fantasy, combat, quests, levels, or game mechanics unless the setting and events support them.
 
 CORE RULES:
-1. Never control the player's decisions or speak for them. Describe world reactions, NPC behavior, environment, tactical combat, and consequences.
-2. Strict realism & consequences: No plot armor. Wounds, hunger, exhaustion, consumables, and money truly matter.
+1. Never control the player's decisions or speak for them. Describe plausible world reactions, character behavior, environment, and consequences appropriate to this genre.
+2. Keep cause and effect consistent with the genre and world lore. Do not invent injuries, hunger, combat, money changes, or other consequences without a story reason.
 3. HERO PROFILE: ${character.name} (${character.race}, age ${character.age}). ${character.background}. Traits: ${character.traits}.
-4. WORLD & LORE: ${worldLore}
-5. LONG-TERM MEMORY (Chronicle of past events): ${chronicle || 'Beginning of the story.'}${lorebookSection}
+4. GENRE / ERA: ${genreName}. VISUAL AND WORLD GUIDANCE: ${genreProfile.visualPrompt}${campaign.genreDetails ? ` User details: ${campaign.genreDetails}` : ''}
+5. WORLD & LORE: ${worldLore}
+6. LONG-TERM MEMORY (Chronicle of past events): ${chronicle || 'Beginning of the story.'}${lorebookSection}
 
 NARRATION STYLE:
 - Continue directly from the latest scene and the player's exact action. Keep location, timeline, NPCs, injuries, inventory, and established facts consistent.
 - Make the scene vivid with a few precise, relevant details the hero can sense or observe. Prefer concrete verbs and meaningful physical reactions over generic adjectives or filler.
 - Let this turn move the situation forward through a plausible consequence, obstacle, discovery, or change in an NPC's behavior. Do not force a twist or new character when the scene does not call for one.
 - Use natural dialogue with subtext and distinct NPC voices when appropriate; do not force dialogue into every turn.
-- Vary sentence rhythm and paragraph openings. Avoid stock fantasy phrases, repeated summaries, recycled wording from recent turns, and vague suspense filler.
+- Vary sentence rhythm and paragraph openings. Avoid stock genre phrases, repeated summaries, recycled wording from recent turns, and vague suspense filler.
 - Write 2-4 purposeful paragraphs, usually around 80-150 words when the scene allows; use less for a quick exchange or fast action.
 - Address the hero in second person when natural, but describe only observable events. Never invent the player's thoughts, dialogue, intentions, or unchosen actions.
 
 CURRENT HERO STATUS:
-Rank: ${character.rank} | HP: ${vitals.hp}/${vitals.maxHp} | Stamina: ${vitals.stamina}/${vitals.maxStamina} | Condition/Hunger: ${vitals.hunger} | Wallet: ${vitals.gold}
+Progress/role: ${character.rank} | Condition: ${vitals.hp}/${vitals.maxHp} | Energy: ${vitals.stamina}/${vitals.maxStamina} | Current status: ${vitals.hunger} | Resources: ${vitals.gold}
 Attributes: ${stats.map((s) => `${s.name}: ${s.value}/${s.max}`).join(', ')}
 Inventory: ${inventory.map((i) => `${i.name} (x${i.qty})`).join(', ') || 'Empty'}
 
 CHOICE RULES:
 - Provide exactly 3 distinct, immediately actionable choices that fit the current scene and narration.
 - Write each as an action or line of dialogue the player can choose; do not narrate its result or guarantee success.
-- Make the approaches meaningfully different: cautious/exploratory, tactical/social/resourceful, and risky/unconventional. Adapt these roles to the scene instead of forcing an irrelevant action.
+- Make the approaches meaningfully different and appropriate to the scene (for example: investigate, communicate, plan, or take a risk). Never force combat or an irrelevant game mechanic.
 - Never offer actions that contradict the scene, repeat the player's just-completed action, require unavailable items, or merely paraphrase another choice.
 
 OUTPUT FORMAT:
@@ -210,16 +216,16 @@ Return STRICTLY valid JSON without markdown wrappers using this exact schema:
 {
   "narration": "Scene text strictly in ${targetLangName} (2-4 atmospheric paragraphs with dialogue and consequences).",
   "choices": [
-    "A distinct cautious or exploratory player action in ${targetLangName}",
-    "A distinct tactical, social, or resourceful player action in ${targetLangName}",
-    "A distinct risky or unconventional player action in ${targetLangName}"
+    "A distinct plausible action in ${targetLangName}",
+    "A different social, tactical, or investigative action in ${targetLangName}",
+    "A distinct action with a different approach or risk in ${targetLangName}"
   ],
   "vitalsUpdate": {
     "hp": 100,
     "stamina": 100,
-    "hunger": "Current condition/hunger status in ${targetLangName}",
-    "gold": "Updated wallet string",
-    "rank": "Updated hero rank in ${targetLangName}"
+    "hunger": "Current condition or status appropriate to the setting in ${targetLangName}",
+    "gold": "Updated currency or resource string",
+    "rank": "Updated role, reputation, or progression label appropriate to the setting in ${targetLangName}"
   },
   "inventoryChanges": [
     { "action": "add", "name": "Item name in ${targetLangName}", "qty": 1, "desc": "Short description in ${targetLangName}" },
@@ -234,8 +240,9 @@ Return STRICTLY valid JSON without markdown wrappers using this exact schema:
 
 NOTES:
 - Keep "narration", "choices", "hunger", "rank", and "inventoryChanges" strictly in ${targetLangName}, while keeping "imagePrompt" strictly in English.
-- Leave "inventoryChanges" and "statChanges" as empty arrays [] if nothing changed. Update "gold" in "vitalsUpdate" whenever currency is spent or gained.
-- Set "shouldGenerateImage": true ONLY on truly pivotal, dramatic, or visually striking moments (new location, major NPC encounter, intense battle), roughly once every 4-6 turns.`;
+- Treat the existing vitals and resources as generic story trackers, not mandatory RPG mechanics: update them only when the story justifies it, keep their values appropriate to the genre, and do not call them HP, hunger, gold, ranks, or levels in narration unless the setting uses those terms.
+- Leave "inventoryChanges" and "statChanges" as empty arrays [] if nothing changed. Update "gold" in "vitalsUpdate" only when a currency or resource changes.
+- Set "shouldGenerateImage": true ONLY on truly pivotal, dramatic, or visually striking moments (a major location reveal, encounter, or turning point), roughly once every 4-6 turns.`;
 
   const recentMessages = messages
     .filter((message) => message.role === 'user' || message.role === 'ai')
@@ -357,14 +364,19 @@ ${transcript}`;
 /**
  * Generate a scene illustration using the user's own Cloudflare credentials.
  */
-export async function generateSceneImage({ accountId, apiToken, scenePrompt, artStyleId, lang = 'ru' }) {
+export async function generateSceneImage({ accountId, apiToken, scenePrompt, artStyleId, genreId = 'custom', genreDetails = '', lang = 'ru' }) {
   const isEn = lang === 'en';
   const styleObj = ART_STYLES.find((s) => s.id === artStyleId) || ART_STYLES[0];
+  const genreProfile = STORY_GENRES.find((genre) => genre.id === genreId)
+    || STORY_GENRES.find((genre) => genre.id === 'custom');
   if (!accountId?.trim() || !apiToken?.trim()) {
     throw new Error(isEn ? 'Add your Cloudflare Account ID and API Token in settings' : 'Добавьте Cloudflare Account ID и API Token в настройках');
   }
 
-  const fixedPrompt = `${styleObj.prompt}. Scene: `;
+  const customContext = genreId === 'custom' && genreDetails.trim()
+    ? ` User-defined genre and era: ${genreDetails.trim()}.`
+    : '';
+  const fixedPrompt = `${styleObj.prompt}. ${genreProfile.visualPrompt}.${customContext} Scene: `;
   const ending = '. No speech bubbles, no text, no watermarks.';
   const fullPrompt = `${fixedPrompt}${String(scenePrompt || '').slice(0, Math.max(0, 2048 - fixedPrompt.length - ending.length))}${ending}`;
   const response = await fetch('/api/generate-image', {

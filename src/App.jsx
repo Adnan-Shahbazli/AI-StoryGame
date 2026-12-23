@@ -5,14 +5,10 @@ import {
   Cloud, RefreshCw, Brain, Menu, X, Download, Upload, ArrowLeftRight
 } from 'lucide-react';
 import { supabase, generateGameTurn, generateOutOfCharacterReply, summarizeChronicle, generateSceneImage, generateSpeechAudio } from './lib/services';
-import { UI_THEMES, ART_STYLES, GEMINI_TTS_VOICES, DEFAULT_STATS_BY_LANG, TRANSLATIONS } from './data/presets';
+import { UI_THEMES, ART_STYLES, STORY_GENRES, GEMINI_TTS_VOICES, getGenreStats, TRANSLATIONS } from './data/presets';
 
-function makeDefaultStats(lang) {
-  return (DEFAULT_STATS_BY_LANG[lang] || DEFAULT_STATS_BY_LANG.ru).map((name) => ({
-    name,
-    value: 5,
-    max: 10,
-  }));
+function makeDefaultStats(lang, genre = 'fantasy') {
+  return getGenreStats(lang, genre);
 }
 
 function readImageCredentials(userId) {
@@ -31,6 +27,8 @@ function normalizeCampaign(campaign) {
   return {
     ...campaign,
     title: typeof campaign.title === 'string' ? campaign.title : '',
+    genre: typeof campaign.genre === 'string' ? campaign.genre : 'custom',
+    genreDetails: typeof campaign.genreDetails === 'string' ? campaign.genreDetails : '',
     character: {
       ...character,
       name: typeof character.name === 'string' ? character.name : '',
@@ -275,6 +273,8 @@ export default function App() {
 
   const [newStory, setNewStory] = useState(() => ({
     title: '',
+    genre: 'fantasy',
+    genreDetails: '',
     artStyle: 'anime',
     worldLore: '',
     openingText: '',
@@ -323,7 +323,7 @@ export default function App() {
     localStorage.setItem('ui_lang', nextLang);
     setNewStory((prev) => ({
       ...prev,
-      stats: makeDefaultStats(nextLang),
+      stats: makeDefaultStats(nextLang, prev.genre),
     }));
   }
 
@@ -667,6 +667,8 @@ export default function App() {
       id: crypto.randomUUID(),
       lang,
       title: newStory.title.trim(),
+      genre: newStory.genre,
+      genreDetails: newStory.genreDetails.trim(),
       artStyle: newStory.artStyle,
       worldLore: newStory.worldLore.trim(),
       character: {
@@ -753,12 +755,16 @@ export default function App() {
         && textFields.every((field) => typeof story[field] === 'string')
         && Number.isFinite(Number(story.charAge))
         && ART_STYLES.some((style) => style.id === story.artStyle)
+        && (story.genre === undefined || STORY_GENRES.some((genre) => genre.id === story.genre))
+        && (story.genreDetails === undefined || typeof story.genreDetails === 'string')
         && validStats;
 
       if (!validStory) throw new Error('invalid-template');
 
       setNewStory({
         ...story,
+        genre: story.genre || 'fantasy',
+        genreDetails: story.genreDetails || '',
         charAge: Number(story.charAge),
         stats: story.stats.map((stat) => ({ ...stat })),
       });
@@ -840,6 +846,8 @@ export default function App() {
             apiToken: cloudflareApiToken,
             scenePrompt: aiData.imagePrompt,
             artStyleId: workingCamp.artStyle,
+            genreId: workingCamp.genre,
+            genreDetails: workingCamp.genreDetails,
             lang,
           });
         } catch (imgErr) {
@@ -959,6 +967,8 @@ export default function App() {
         apiToken: cloudflareApiToken,
         scenePrompt: msg.imagePrompt || msg.text.slice(0, 250),
         artStyleId: activeCampaign.artStyle,
+        genreId: activeCampaign.genre,
+        genreDetails: activeCampaign.genreDetails,
         lang,
       });
       const updated = {
@@ -1251,8 +1261,17 @@ export default function App() {
       </div>
     </header>
     {storageWarning && (
-      <div role="alert" className="mx-4 mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-        {storageWarning}
+      <div role="alert" className="mx-4 mt-3 flex items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <span>{storageWarning}</span>
+        <button
+          type="button"
+          onClick={() => setStorageWarning('')}
+          aria-label={lang === 'en' ? 'Dismiss storage warning' : 'Закрыть предупреждение хранилища'}
+          title={lang === 'en' ? 'Dismiss' : 'Закрыть'}
+          className="shrink-0 rounded p-0.5 text-amber-200/80 hover:bg-amber-200/10 hover:text-amber-100"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     )}
     </>
@@ -1401,6 +1420,26 @@ export default function App() {
                 />
               </div>
               <div>
+                <label className={'block text-xs mb-1 ' + theme.muted}>{lang === 'en' ? 'Story genre / era' : 'Жанр / эпоха истории'}</label>
+                <select
+                  value={newStory.genre}
+                  onChange={(e) => {
+                    const genre = STORY_GENRES.find((item) => item.id === e.target.value) || STORY_GENRES[0];
+                    setNewStory({
+                      ...newStory,
+                      genre: genre.id,
+                      artStyle: genre.artStyle,
+                      stats: makeDefaultStats(lang, genre.id),
+                    });
+                  }}
+                  className={'w-full px-3 py-2 rounded-xl border ' + theme.card}
+                >
+                  {STORY_GENRES.map((genre) => (
+                    <option key={genre.id} value={genre.id}>{genre.label[lang] || genre.label.ru}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className={'block text-xs mb-1 ' + theme.muted}>{t.artStyleLabel}</label>
                 <select
                   value={newStory.artStyle}
@@ -1413,6 +1452,19 @@ export default function App() {
                 </select>
               </div>
             </div>
+
+            {newStory.genre === 'custom' && (
+              <div>
+                <label className={'block text-xs mb-1 ' + theme.muted}>{lang === 'en' ? 'Describe the genre and era' : 'Опиши жанр и эпоху'}</label>
+                <input
+                  required
+                  value={newStory.genreDetails}
+                  onChange={(e) => setNewStory({ ...newStory, genreDetails: e.target.value })}
+                  placeholder={lang === 'en' ? 'For example: a contemporary detective thriller' : 'Например: современный детективный триллер'}
+                  className={'w-full px-3 py-2 rounded-xl border ' + theme.card}
+                />
+              </div>
+            )}
 
             <div>
               <label className={'block text-xs mb-1 ' + theme.muted}>{t.loreLabel}</label>
