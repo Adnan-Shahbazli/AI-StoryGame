@@ -326,7 +326,8 @@ export default function App() {
   );
   const activeCampaign = normalizeCampaign(campaigns.find((c) => c.id === activeCampaignId));
   const [chronicleIntervalDraft, setChronicleIntervalDraft] = useState(null);
-  const chronicleIntervalValue = chronicleIntervalDraft?.campaignId === activeCampaign?.id
+  const chronicleIntervalValue = chronicleIntervalDraft && activeCampaign
+    && chronicleIntervalDraft.campaignId === activeCampaign.id
     ? chronicleIntervalDraft.value
     : String(activeCampaign?.chronicleInterval ?? 500);
 
