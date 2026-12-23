@@ -2038,14 +2038,14 @@ export default function App() {
             <label className={'flex flex-wrap items-center gap-2 text-xs ' + theme.muted}>
               <span>{t.chronicleIntervalPrefix}</span>
               <input
-                type="number"
-                min="1"
-                step="1"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={chronicleIntervalValue}
                 aria-label={`${t.chronicleIntervalPrefix} ${t.chronicleIntervalSuffix}`}
                 onChange={(e) => setChronicleIntervalDraft({
                   campaignId: activeCampaign.id,
-                  value: e.target.value,
+                  value: e.target.value.replace(/\D/g, ''),
                 })}
                 onBlur={() => {
                   const interval = positiveIntegerOrDefault(chronicleIntervalValue);
