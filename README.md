@@ -8,7 +8,7 @@
 *Adaptive AI-Powered Text RPG Platform*
 
 
-![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white) ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-Sync-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini_2.5-Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white) ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-Sync-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini_3.5-Flash--Lite-8E75B2?style=for-the-badge&logo=google&logoColor=white)
 
 
 🇷🇺 [Русский](#-русский) • 🇬🇧 [English](#-english)
@@ -33,7 +33,7 @@
 | :--- | :--- |
 | 🧠 **ИИ-Мастер (Gemini 3.5 Flash-Lite)** | Живое повествование, три разных контекстных действия и реальные последствия без «сюжетной брони» |
 | 📊 **RPG-система** | Автоматическое и ручное управление HP, выносливостью, кошельком, 12 статами (0–10) и рюкзаком |
-| 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 12 ходов |
+| 🗂️ **3-слойная память** | Ядро мира + карточки лора по триггер-словам + авто-летопись каждые 6 ходов (настраивается) |
 | 🎨 **Арты сцен (Cloudflare FLUX.1 Schnell)** | Генерация иллюстраций по описанию сцены; серверная интеграция через Vercel |
 | 🌐 **RU / EN и ИИ-озвучка** | Gemini 3.8 Flash TTS с выбором выразительного голоса; используется Gemini API Key, бесплатная квота ограничена |
 | ☁️ **Облако + Офлайн** | Синхронизация между устройствами через **Supabase** или локальная работа в `localStorage` |
@@ -47,6 +47,8 @@
    git clone https://github.com/Adnan-Shahbazli/AI-StoryGame.git
    cd AI-StoryGame && npm install
    ```
+Для облачной синхронизации скопируйте `.env.example` в `.env.local` и заполните переменные Supabase. Тесты: `npm test`.
+
 2. **Запустите сервер разработки:**
    ```bash
    npm run dev
@@ -109,7 +111,7 @@ create policy "Users manage own campaigns" on public.campaigns for all using (au
 | :--- | :--- |
 | 🧠 **Adaptive AI GM** | Structured storytelling via Gemini 3.5 Flash-Lite with three distinct, scene-aware actions and dynamic consequences |
 | 📊 **Dynamic RPG System** | Real-time AI and manual tracking for HP, stamina, currency, 12 attributes (0–10), and inventory |
-| 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 12 turns |
+| 🗂️ **3-Layer Memory** | Core world context + keyword-triggered Lorebook cards + Auto-Chronicle every 6 turns (configurable) |
 | 🎨 **Scene Art (Cloudflare FLUX.1 Schnell)** | On-demand scene illustrations through a Vercel API proxy |
 | 🌐 **Bilingual & AI voice** | Gemini 3.8 Flash TTS with selectable expressive voices; uses your Gemini API key and its limited free quota |
 | ☁️ **Cloud + Offline** | Cross-device sync via **Supabase** with full offline fallback via `localStorage` |

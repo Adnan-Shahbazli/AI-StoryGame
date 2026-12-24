@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase, generateGameTurn, generateOutOfCharacterReply, summarizeChronicle, generateSceneImage, generateSpeechAudio } from './lib/services';
 import { UI_THEMES, ART_STYLES, STORY_GENRES, GEMINI_TTS_VOICES, getGenreStats, TRANSLATIONS } from './data/presets';
+import { applyAiTurn, DEFAULT_CHRONICLE_INTERVAL } from './lib/gameLogic';
 
 function makeDefaultStats(lang, genre = 'fantasy') {
   return getGenreStats(lang, genre);
@@ -20,7 +21,7 @@ function readImageCredentials(userId) {
   };
 }
 
-function positiveIntegerOrDefault(value, fallback = 500) {
+function positiveIntegerOrDefault(value, fallback = DEFAULT_CHRONICLE_INTERVAL) {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
@@ -43,7 +44,11 @@ function normalizeCampaign(campaign) {
     title: typeof campaign.title === 'string' ? campaign.title : '',
     genre: typeof campaign.genre === 'string' ? campaign.genre : 'custom',
     genreDetails: typeof campaign.genreDetails === 'string' ? campaign.genreDetails : '',
-    chronicleInterval: positiveIntegerOrDefault(campaign.chronicleInterval),
+    // Старое значение по умолчанию (500) приводило к потере памяти — переносим один раз.
+    chronicleInterval: campaign.memoryVersion !== 2 && Number(campaign.chronicleInterval) === 500
+      ? DEFAULT_CHRONICLE_INTERVAL
+      : positiveIntegerOrDefault(campaign.chronicleInterval),
+    memoryVersion: 2,
     chronicleSummaryThroughMessageCount: nonnegativeIntegerOrDefault(
       campaign.chronicleSummaryThroughMessageCount,
       historyMessages.length
@@ -117,8 +122,12 @@ function isStorageQuotaError(error) {
     error?.code === 1014;
 }
 
-function writeCampaignCache(campaigns) {
-  const key = 'local_campaigns';
+function campaignCacheKey(userId) {
+  return userId ? `local_campaigns_${userId}` : 'local_campaigns';
+}
+
+function writeCampaignCache(campaigns, userId) {
+  const key = campaignCacheKey(userId);
   const cachedCampaigns = campaigns.map((campaign) => {
     const messages = Array.isArray(campaign.messages)
       ? campaign.messages.map((message) => ({ ...message }))
@@ -171,9 +180,9 @@ function renderNarration(text) {
   const dialoguePattern = /(«[^»]+»|“[^”]+”|"[^"]+")/g;
   const isDialogue = /^(?:«[^»]+»|“[^”]+”|"[^"]+")$/;
   const moodPatterns = [
-    ['danger', /опасн|угроз|враг|напада|атак|кров|клинок|оруж|твар|чудовищ|монстр|засад|ранен|удар|взрыв|рёв|рев|скрежет|погон|преслед|(?:^|[^a-z])(?:danger|threat|enemy|attack|blood|blade|weapon|beast|monster|ambush|wound|roar|explosion|chase|pursuit)(?:$|[^a-z])/iu],
-    ['mystery', /неизвест|таин|загад|непонят|странн|безымян|необъясним|туман|шепот|шёпот|тень|аномал|невидим|пульсир|мрак|(?:^|[^a-z])(?:myster(?:y|ious)|unknown|unexplained|unfamiliar|strange|shadow|whisper|fog|unseen|anomaly|unmarked)(?:$|[^a-z])/iu],
-    ['ancient', /древн|старин|пергамент|свиток|рукопис|манускрипт|реликви|артефакт|надпис|иероглиф|руна|пожелт|выцветш|летопис|(?:^|[^a-z])(?:ancient|antique|old|parchment|scroll|manuscript|relic|artifact|inscription|hieroglyph|rune|weathered|faded|tome)(?:$|[^a-z])/iu],
+    ['danger', /(?<!\p{L})(?:опасн|угроз|враг|напада|атак|кров(?!ат)|клинок|оруж|твар|чудовищ|монстр|засад|ранен|удар(?!ени)|взрыв|рёв|рев|скрежет|погон(?!ы)|преслед)|(?:^|[^a-z])(?:danger|threat|enemy|attack|blood|blade|weapon|beast|monster|ambush|wound|roar|explosion|chase|pursuit)(?:$|[^a-z])/iu],
+    ['mystery', /(?<!\p{L})(?:неизвест|таин|загад|непонят|странн|безымян|необъясним|туман|шепот|шёпот|тень|аномал|невидим|пульсир|мрак)|(?:^|[^a-z])(?:myster(?:y|ious)|unknown|unexplained|unfamiliar|strange|shadow|whisper|fog|unseen|anomaly|unmarked)(?:$|[^a-z])/iu],
+    ['ancient', /(?<!\p{L})(?:древн|старин|пергамент|свиток|рукопис|манускрипт|реликви|артефакт|надпис|иероглиф|руна|пожелт|выцветш|летопис)|(?:^|[^a-z])(?:ancient|antique|old|parchment|scroll|manuscript|relic|artifact|inscription|hieroglyph|rune|weathered|faded|tome)(?:$|[^a-z])/iu],
   ];
   const classifyMood = (sentence) => moodPatterns.find(([, pattern]) => pattern.test(sentence))?.[0];
 
@@ -318,6 +327,8 @@ export default function App() {
   const speechAudioRef = useRef(null);
   const speechRequestRef = useRef(0);
   const speechAudioCacheRef = useRef(new Map());
+  const chronicleSaveRef = useRef(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
   const [templateError, setTemplateError] = useState('');
   const [campaignTransferError, setCampaignTransferError] = useState('');
   const theme = UI_THEMES[themeId] || UI_THEMES.aether;
@@ -329,7 +340,7 @@ export default function App() {
   const chronicleIntervalValue = chronicleIntervalDraft && activeCampaign
     && chronicleIntervalDraft.campaignId === activeCampaign.id
     ? chronicleIntervalDraft.value
-    : String(activeCampaign?.chronicleInterval ?? 500);
+    : String(activeCampaign?.chronicleInterval ?? DEFAULT_CHRONICLE_INTERVAL);
 
   function updateCampaigns(nextOrUpdater) {
     const next = typeof nextOrUpdater === 'function'
@@ -376,13 +387,30 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    let loadedUserId = null;
+    const loadOnce = (userId) => {
+      if (loadedUserId === userId) return;
+      loadedUserId = userId;
+      // Supabase не рекомендует вызывать свои методы прямо внутри onAuthStateChange.
+      setTimeout(() => loadCloudData(userId), 0);
+    };
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      if (data.session) loadCloudData(data.session.user.id);
+      if (data.session) loadOnce(data.session.user.id);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
-      if (newSession) loadCloudData(newSession.user.id);
+      if (newSession) loadOnce(newSession.user.id);
+      if (event === 'SIGNED_OUT') {
+        loadedUserId = null;
+        localStorage.removeItem('gemini_api_key');
+        setApiKey('');
+        setKeyInput('');
+        updateCampaigns([]);
+        setActiveCampaignId(null);
+        setOfflineMode(false);
+        setScreen('hub');
+      }
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -431,15 +459,15 @@ export default function App() {
         setSyncStatus('saved');
       }
     } catch (error) {
-      loadLocalData();
+      loadLocalData(userId);
       setSyncStatus('error');
       setSyncError(error instanceof Error ? error.message : t.syncUnexpectedError);
     }
   }
 
-  function loadLocalData() {
+  function loadLocalData(userId) {
     try {
-      const saved = localStorage.getItem('local_campaigns');
+      const saved = localStorage.getItem(campaignCacheKey(userId));
       const loaded = saved ? JSON.parse(saved) : [];
       if (!Array.isArray(loaded)) throw new Error('Invalid local campaign data');
       updateCampaigns(loaded.map(normalizeCampaign).filter(Boolean));
@@ -509,7 +537,7 @@ export default function App() {
     const next = updateCampaigns((previous) => previous.some((campaign) => campaign.id === updatedCampaign.id)
       ? previous.map((campaign) => campaign.id === updatedCampaign.id ? updatedCampaign : campaign)
       : [updatedCampaign, ...previous]);
-    const cacheResult = writeCampaignCache(next);
+    const cacheResult = writeCampaignCache(next, session?.user?.id);
     if (cacheResult.error) {
       setStorageWarning(lang === 'en'
         ? 'Could not save this change on this device. Free up browser storage or sign in to sync your stories.'
@@ -543,9 +571,101 @@ export default function App() {
     }
   }
 
+  function latestCampaign(id) {
+    return normalizeCampaign(campaignsRef.current.find((campaign) => campaign.id === id));
+  }
+
+  // Сохраняет изменение поверх свежего состояния; удалённую историю не воскрешает.
+  async function patchCampaign(id, change) {
+    const latest = latestCampaign(id);
+    if (latest) await persistCampaign(change(latest));
+  }
+
+  function editChronicle(id, chronicle) {
+    updateCampaigns((previous) => previous.map((campaign) => (
+      campaign.id === id ? { ...campaign, chronicle } : campaign
+    )));
+    clearTimeout(chronicleSaveRef.current);
+    chronicleSaveRef.current = setTimeout(() => patchCampaign(id, (latest) => latest), 700);
+  }
+
+  async function autoSummarize(campaign) {
+    const storyMessages = campaign.messages
+      .filter((message) => message.role === 'user' || message.role === 'ai');
+    const turns = storyMessages.filter((message) => message.role === 'user').length;
+    const lastAttempt = Math.min(nonnegativeIntegerOrDefault(campaign.chronicleLastAttemptTurn), turns);
+    const summarized = Math.min(
+      nonnegativeIntegerOrDefault(campaign.chronicleSummaryThroughMessageCount),
+      storyMessages.length
+    );
+    const pending = storyMessages.slice(summarized);
+    if (!pending.length || turns - lastAttempt < positiveIntegerOrDefault(campaign.chronicleInterval)) return;
+
+    await patchCampaign(campaign.id, (latest) => ({ ...latest, chronicleLastAttemptTurn: turns }));
+    try {
+      const summary = await summarizeChronicle({
+        apiKey,
+        oldChronicle: campaign.chronicle,
+        messagesToCompress: pending,
+        lang,
+      });
+      if (summary === campaign.chronicle) return;
+      await patchCampaign(campaign.id, (latest) => (
+        // Ручную правку летописи не перезаписываем.
+        latest.chronicle !== campaign.chronicle ? latest : {
+          ...latest,
+          chronicle: summary,
+          chronicleSummaryThroughMessageCount: storyMessages.length,
+          chronicleLastSummaryTurn: turns,
+        }
+      ));
+    } catch (error) {
+      console.warn('Automatic chronicle update failed:', error);
+    }
+  }
+
+  async function refreshChronicle(campaign) {
+    if (isSummarizing) return;
+    setIsSummarizing(true);
+    try {
+      const storyMessages = campaign.messages
+        .filter((message) => message.role === 'user' || message.role === 'ai');
+      const summarizedCount = Math.min(
+        nonnegativeIntegerOrDefault(campaign.chronicleSummaryThroughMessageCount),
+        storyMessages.length
+      );
+      const pending = storyMessages.slice(summarizedCount);
+      const summary = await summarizeChronicle({
+        apiKey,
+        oldChronicle: campaign.chronicle,
+        messagesToCompress: pending.length ? pending : storyMessages.slice(-12),
+        lang,
+      });
+      if (summary !== campaign.chronicle) {
+        const turns = storyMessages.filter((message) => message.role === 'user').length;
+        await patchCampaign(campaign.id, (latest) => ({
+          ...latest,
+          chronicle: summary,
+          chronicleSummaryThroughMessageCount: storyMessages.length,
+          chronicleLastSummaryTurn: turns,
+          chronicleLastAttemptTurn: turns,
+        }));
+      }
+    } catch (error) {
+      alert('AI Error: ' + error.message);
+    } finally {
+      setIsSummarizing(false);
+    }
+  }
+
   async function deleteCampaign(id) {
+    const title = campaignsRef.current.find((campaign) => campaign.id === id)?.title || '';
+    const question = lang === 'en'
+      ? `Delete the story "${title}"? This cannot be undone.`
+      : `Удалить историю «${title}»? Это нельзя отменить.`;
+    if (!window.confirm(question)) return;
     const next = updateCampaigns((previous) => previous.filter((campaign) => campaign.id !== id));
-    const cacheResult = writeCampaignCache(next);
+    const cacheResult = writeCampaignCache(next, session?.user?.id);
     if (cacheResult.error) {
       setStorageWarning(lang === 'en'
         ? 'The story was removed from the current view, but the local backup could not be updated.'
@@ -719,7 +839,8 @@ export default function App() {
       inventory: invList,
       storyCards: [],
       chronicle: newStory.charName.trim() + ' ' + t.chronicleStart,
-      chronicleInterval: 500,
+      chronicleInterval: DEFAULT_CHRONICLE_INTERVAL,
+      memoryVersion: 2,
       chronicleSummaryThroughMessageCount: 0,
       chronicleLastSummaryTurn: 0,
       chronicleLastAttemptTurn: 0,
@@ -938,40 +1059,6 @@ export default function App() {
         lang,
       });
 
-      let updatedStats = [...workingCamp.stats];
-      if (Array.isArray(aiData.statChanges)) {
-        aiData.statChanges.forEach((sc) => {
-          updatedStats = updatedStats.map((st) =>
-            st.name.toLowerCase() === sc.name?.toLowerCase()
-              ? { ...st, value: Math.max(0, Math.min(st.max, st.value + Number(sc.delta || 0))) }
-              : st
-          );
-        });
-      }
-
-      let updatedInv = [...workingCamp.inventory];
-      if (Array.isArray(aiData.inventoryChanges)) {
-        aiData.inventoryChanges.forEach((ic) => {
-          const idx = updatedInv.findIndex((item) => item.name.toLowerCase() === ic.name?.toLowerCase());
-          if (ic.action === 'add') {
-            if (idx >= 0) {
-              updatedInv[idx] = { ...updatedInv[idx], qty: updatedInv[idx].qty + (ic.qty || 1) };
-            } else {
-              updatedInv.push({
-                id: 'item-' + Date.now() + '-' + Math.random(),
-                name: ic.name,
-                qty: ic.qty || 1,
-                desc: ic.desc || t.lootItemDesc,
-              });
-            }
-          } else if (ic.action === 'remove' && idx >= 0) {
-            const left = updatedInv[idx].qty - (ic.qty || 1);
-            if (left <= 0) updatedInv.splice(idx, 1);
-            else updatedInv[idx] = { ...updatedInv[idx], qty: left };
-          }
-        });
-      }
-
       const aiMsgId = 'ai-' + Date.now();
       let generatedImageUrl = null;
 
@@ -1000,74 +1087,27 @@ export default function App() {
         imagePrompt: aiData.imagePrompt || aiData.narration.slice(0, 200),
       };
 
-      let updatedChronicle = workingCamp.chronicle;
-      const allMsgs = [...workingCamp.messages, aiMsg];
-      const storyMessages = allMsgs.filter((message) => message.role === 'user' || message.role === 'ai');
-      const playerTurnCount = allMsgs.filter((message) => message.role === 'user').length;
-      const chronicleInterval = positiveIntegerOrDefault(workingCamp.chronicleInterval);
-      const lastAttemptTurn = Math.min(
-        nonnegativeIntegerOrDefault(workingCamp.chronicleLastAttemptTurn),
-        playerTurnCount
-      );
-      let chronicleSummaryThroughMessageCount = Math.min(
-        nonnegativeIntegerOrDefault(workingCamp.chronicleSummaryThroughMessageCount),
-        storyMessages.length
-      );
-      let chronicleLastSummaryTurn = Math.min(
-        nonnegativeIntegerOrDefault(workingCamp.chronicleLastSummaryTurn),
-        playerTurnCount
-      );
-      let chronicleLastAttemptTurn = lastAttemptTurn;
-      const messagesToCompress = storyMessages.slice(chronicleSummaryThroughMessageCount);
-
-      if (messagesToCompress.length > 0 && playerTurnCount - lastAttemptTurn >= chronicleInterval) {
-        chronicleLastAttemptTurn = playerTurnCount;
-        try {
-          const summary = await summarizeChronicle({
-            apiKey,
-            oldChronicle: workingCamp.chronicle,
-            messagesToCompress,
-            lang,
-          });
-          if (summary !== workingCamp.chronicle) {
-            updatedChronicle = summary;
-            chronicleSummaryThroughMessageCount = storyMessages.length;
-            chronicleLastSummaryTurn = playerTurnCount;
-          }
-        } catch (summaryError) {
-          console.warn('Automatic chronicle update failed:', summaryError);
-        }
-      }
-
+      // Пока ИИ думал, игрок мог изменить или удалить историю.
+      const latest = latestCampaign(workingCamp.id);
+      if (!latest) return;
+      const userMessage = workingCamp.messages[workingCamp.messages.length - 1];
+      const baseMessages = latest.messages.some((message) => message.id === userMessage.id)
+        ? latest.messages
+        : [...latest.messages, userMessage];
       const finalCamp = {
-        ...workingCamp,
-        character: {
-          ...workingCamp.character,
-          rank: aiData.vitalsUpdate?.rank || workingCamp.character.rank,
-        },
-        vitals: {
-          ...workingCamp.vitals,
-          hp: aiData.vitalsUpdate?.hp ?? workingCamp.vitals.hp,
-          stamina: aiData.vitalsUpdate?.stamina ?? workingCamp.vitals.stamina,
-          hunger: aiData.vitalsUpdate?.hunger || workingCamp.vitals.hunger,
-          gold: aiData.vitalsUpdate?.gold || workingCamp.vitals.gold,
-        },
-        stats: updatedStats,
-        inventory: updatedInv,
-        chronicle: updatedChronicle,
-        chronicleSummaryThroughMessageCount,
-        chronicleLastSummaryTurn,
-        chronicleLastAttemptTurn,
-        messages: allMsgs,
+        ...applyAiTurn(latest, aiData, { lootDesc: t.lootItemDesc }),
+        messages: [...baseMessages, aiMsg],
       };
 
       await persistCampaign(finalCamp);
+      // Летопись обновляется в фоне и не задерживает ответ игроку.
+      void autoSummarize(finalCamp);
 
       if (autoSpeak) {
         toggleSpeak(aiMsgId, aiData.narration);
       }
     } catch (err) {
-      await persistCampaign(workingCamp);
+      await patchCampaign(workingCamp.id, (latest) => latest);
       setCustomInput(normalizedAction);
       alert('AI Error: ' + err.message);
     } finally {
@@ -1103,15 +1143,15 @@ export default function App() {
         playerMessage: text,
         lang,
       });
-      await persistCampaign({
-        ...workingCamp,
+      await patchCampaign(workingCamp.id, (latest) => ({
+        ...latest,
         messages: [
-          ...workingCamp.messages,
+          ...latest.messages,
           { id: 'ooc-ai-' + Date.now(), role: 'ooc_ai', text: reply },
         ],
-      });
+      }));
     } catch (error) {
-      await persistCampaign(workingCamp);
+      await patchCampaign(workingCamp.id, (latest) => latest);
       setCustomInput(text);
       alert('AI Error: ' + error.message);
     } finally {
@@ -1136,11 +1176,10 @@ export default function App() {
         genreDetails: activeCampaign.genreDetails,
         lang,
       });
-      const updated = {
-        ...activeCampaign,
-        messages: activeCampaign.messages.map((m) => (m.id === msg.id ? { ...m, imageUrl: url } : m)),
-      };
-      await persistCampaign(updated);
+      await patchCampaign(activeCampaign.id, (latest) => ({
+        ...latest,
+        messages: latest.messages.map((m) => (m.id === msg.id ? { ...m, imageUrl: url } : m)),
+      }));
     } catch (err) {
       alert('Image Error: ' + err.message);
     } finally {
@@ -1148,7 +1187,7 @@ export default function App() {
     }
   }
 
-  const LangSwitch = () => (
+  const renderLangSwitch = () => (
     <button
       type="button"
       onClick={() => switchLanguage(lang === 'ru' ? 'en' : 'ru')}
@@ -1164,7 +1203,7 @@ export default function App() {
       <div className={'min-h-screen flex items-center justify-center p-4 ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
         <div className={'w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5 ' + theme.panel}>
           <div className="flex justify-end">
-            <LangSwitch />
+            {renderLangSwitch()}
           </div>
           <div className="text-center space-y-1">
             <div className="inline-flex p-3 rounded-xl bg-indigo-500/10 text-indigo-400 mb-2">
@@ -1238,7 +1277,7 @@ export default function App() {
               <h1 className="text-xl font-bold">{t.apiTitle}</h1>
             </div>
             <div className="flex items-center gap-2">
-              <LangSwitch />
+              {renderLangSwitch()}
               <select
                 value={themeId}
                 onChange={(e) => {
@@ -1342,7 +1381,7 @@ export default function App() {
     );
   }
 
-  const Header = () => (
+  const renderHeader = () => (
     <>
     <header className={'app-header sticky top-0 z-30 border-b backdrop-blur-md px-4 py-2.5 flex items-center justify-between ' + theme.panel}>
       <div className="flex items-center gap-3">
@@ -1367,7 +1406,7 @@ export default function App() {
       </div>
 
       <div className="flex items-center gap-2">
-        <LangSwitch />
+        {renderLangSwitch()}
 
         <select
           value={themeId}
@@ -1445,7 +1484,7 @@ export default function App() {
   if (screen === 'hub') {
     return (
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
-        <Header />
+        {renderHeader()}
         {session && syncError && (
           <div role="alert" className="mx-4 mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
             {t.syncErrorDetail}: {syncError}
@@ -1569,7 +1608,7 @@ export default function App() {
   if (screen === 'creator') {
     return (
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
-        <Header />
+        {renderHeader()}
         {session && syncError && (
           <div role="alert" className="mx-auto mt-3 w-full max-w-3xl rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
             {t.syncErrorDetail}: {syncError}
@@ -1773,7 +1812,7 @@ export default function App() {
   if (!activeCampaign) {
     return (
       <div className={'min-h-screen ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
-        <Header />
+        {renderHeader()}
         <main className="max-w-3xl mx-auto p-6">
           <div role="alert" className={'rounded-xl border p-5 space-y-3 ' + theme.card}>
             <p>{lang === 'en'
@@ -1793,7 +1832,7 @@ export default function App() {
 
   const lastAiMsg = [...activeCampaign.messages].reverse().find((m) => m.role === 'ai');
 
-  const SidePanelContent = () => (
+  const renderSidePanel = () => (
     <div className="flex flex-col h-full">
       <div className="grid grid-cols-4 border-b border-white/10 text-xs font-medium">
         {[
@@ -2062,41 +2101,15 @@ export default function App() {
             <textarea
               rows={10}
               value={activeCampaign.chronicle || ''}
-              onChange={(e) => {
-                const updated = { ...activeCampaign, chronicle: e.target.value };
-                persistCampaign(updated);
-              }}
+              onChange={(e) => editChronicle(activeCampaign.id, e.target.value)}
               className={'w-full p-2.5 text-xs rounded-xl border leading-relaxed ' + theme.card}
             />
             <button
-              onClick={async () => {
-                const storyMessages = activeCampaign.messages
-                  .filter((message) => message.role === 'user' || message.role === 'ai');
-                const summarizedCount = Math.min(
-                  nonnegativeIntegerOrDefault(activeCampaign.chronicleSummaryThroughMessageCount),
-                  storyMessages.length
-                );
-                const pendingMessages = storyMessages.slice(summarizedCount);
-                const summary = await summarizeChronicle({
-                  apiKey,
-                  oldChronicle: activeCampaign.chronicle,
-                  messagesToCompress: pendingMessages.length ? pendingMessages : storyMessages.slice(-12),
-                  lang,
-                });
-                if (summary !== activeCampaign.chronicle) {
-                  const playerTurnCount = storyMessages.filter((message) => message.role === 'user').length;
-                  persistCampaign({
-                    ...activeCampaign,
-                    chronicle: summary,
-                    chronicleSummaryThroughMessageCount: storyMessages.length,
-                    chronicleLastSummaryTurn: playerTurnCount,
-                    chronicleLastAttemptTurn: playerTurnCount,
-                  });
-                }
-              }}
+              onClick={() => refreshChronicle(activeCampaign)}
+              disabled={isSummarizing}
               className={'w-full py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer ' + theme.accent}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className={'w-3.5 h-3.5' + (isSummarizing ? ' animate-spin' : '')} />
               {t.updateChronicleBtn}
             </button>
           </div>
@@ -2107,7 +2120,7 @@ export default function App() {
 
   return (
     <div className={'mobile-game-screen h-screen flex flex-col ' + theme.bg + ' ' + theme.text + ' ' + theme.hudClass}>
-      <Header />
+      {renderHeader()}
       {session && syncError && (
         <div role="alert" className="mx-4 mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {t.syncErrorDetail}: {syncError}
@@ -2287,7 +2300,7 @@ export default function App() {
         </div>
 
         <aside className={'hud-sidebar hud-sidebar--' + sidebarPosition + ' hidden lg:block w-88 border-l ' + theme.panel}>
-          <SidePanelContent />
+          {renderSidePanel()}
         </aside>
 
         {mobileDrawerOpen && (
@@ -2310,7 +2323,7 @@ export default function App() {
                 </div>
               </div>
               <div className="flex-1 overflow-hidden">
-                <SidePanelContent />
+                {renderSidePanel()}
               </div>
             </div>
           </div>

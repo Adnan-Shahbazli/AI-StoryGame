@@ -1,5 +1,8 @@
 ﻿import { createClient } from '@supabase/supabase-js';
 import { ART_STYLES, STORY_GENRES } from '../data/presets';
+import { matchesTrigger, selectHistory } from './gameLogic';
+
+const REQUEST_TIMEOUT_MS = 60000;
 
 const configuredSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
@@ -97,6 +100,7 @@ async function requestGeminiInteraction(apiKey, payload) {
       'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({ store: false, ...payload }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   const data = await response.json().catch(() => ({}));
   return { response, data };
@@ -121,6 +125,11 @@ async function requestGeminiInteractionWithRetry(apiKey, payload, lang) {
       if (attempt < maxRetries && error instanceof TypeError) {
         await wait(800 * (2 ** attempt) + Math.random() * 400);
         continue;
+      }
+      if (error?.name === 'TimeoutError') {
+        throw new Error(lang === 'en'
+          ? 'Gemini did not answer in time. Please try again.'
+          : 'Gemini не ответила вовремя. Попробуй ещё раз.');
       }
       throw error;
     }
@@ -174,7 +183,7 @@ export async function generateGameTurn({ apiKey, campaign, playerAction, lang = 
       .split(',')
       .map((t) => t.trim().toLowerCase())
       .filter(Boolean);
-    return triggers.some((trig) => recentText.includes(trig));
+    return triggers.some((trig) => matchesTrigger(recentText, trig));
   });
 
   const lorebookSection = activeCards.length
@@ -187,7 +196,8 @@ CORE RULES:
 1. Never control the player's decisions or speak for them. Describe plausible world reactions, character behavior, environment, and consequences appropriate to this genre.
 2. Keep cause and effect consistent with the genre and world lore. Do not invent injuries, hunger, combat, money changes, or other consequences without a story reason.
 3. HERO PROFILE: ${character.name} (${character.race}, age ${character.age}). ${character.background}. Traits: ${character.traits}.
-4. GENRE / ERA: ${genreName}. VISUAL AND WORLD GUIDANCE: ${genreProfile.visualPrompt}${campaign.genreDetails ? ` User details: ${campaign.genreDetails}` : ''}
+4. ATTRIBUTES MATTER: when an action is risky or uncertain, weigh the relevant attribute and the fate roll below. High attribute and high roll mean success; low ones mean failure or success at a cost. Never mention numbers or the roll in narration. If Condition reaches 0, narrate a serious defeat with lasting consequences.
+4a. GENRE / ERA: ${genreName}. VISUAL AND WORLD GUIDANCE: ${genreProfile.visualPrompt}${campaign.genreDetails ? ` User details: ${campaign.genreDetails}` : ''}
 5. WORLD & LORE: ${worldLore}
 6. LONG-TERM MEMORY (Chronicle of past events): ${chronicle || 'Beginning of the story.'}${lorebookSection}
 
@@ -199,6 +209,8 @@ NARRATION STYLE:
 - Vary sentence rhythm and paragraph openings. Avoid stock genre phrases, repeated summaries, recycled wording from recent turns, and vague suspense filler.
 - Write 2-4 purposeful paragraphs, usually around 80-150 words when the scene allows; use less for a quick exchange or fast action.
 - Address the hero in second person when natural, but describe only observable events. Never invent the player's thoughts, dialogue, intentions, or unchosen actions.
+
+FATE ROLL FOR THIS ACTION: ${1 + Math.floor(Math.random() * 20)} of 20
 
 CURRENT HERO STATUS:
 Progress/role: ${character.rank} | Condition: ${vitals.hp}/${vitals.maxHp} | Energy: ${vitals.stamina}/${vitals.maxStamina} | Current status: ${vitals.hunger} | Resources: ${vitals.gold}
@@ -244,9 +256,7 @@ NOTES:
 - Leave "inventoryChanges" and "statChanges" as empty arrays [] if nothing changed. Update "gold" in "vitalsUpdate" only when a currency or resource changes.
 - Set "shouldGenerateImage": true ONLY on truly pivotal, dramatic, or visually striking moments (a major location reveal, encounter, or turning point), roughly once every 4-6 turns.`;
 
-  const recentMessages = messages
-    .filter((message) => message.role === 'user' || message.role === 'ai')
-    .slice(-12);
+  const recentMessages = selectHistory(messages, campaign.chronicleSummaryThroughMessageCount);
   const lastMessage = recentMessages[recentMessages.length - 1];
   if (lastMessage?.role !== 'user' || lastMessage.text !== playerAction) {
     recentMessages.push({ role: 'user', text: playerAction });
@@ -427,6 +437,7 @@ export async function generateSpeechAudio({ apiKey, text, voice = 'Sulafat', lan
       response_format: { type: 'audio' },
       generation_config: { speech_config: [{ voice }] },
     }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   const result = await response.json().catch(() => ({}));
 

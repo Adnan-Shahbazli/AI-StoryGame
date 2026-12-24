@@ -1267,3 +1267,11 @@
 .hud-theme--parchment .story-message__mood--mystery {
   color: #593875;
 }
+
+/* На телефоне варианты ходов не должны закрывать историю. */
+@media (max-width: 640px) {
+  .hud-choices .grid {
+    max-height: 26vh;
+    overflow-y: auto;
+  }
+}
